@@ -1,0 +1,18 @@
+[package]
+name = "officeiso-core"
+description = "Catalog data, manifest and ODT configuration logic for the Office LTSC offline ISO tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# HTTP client for the Office release-history API. The installer must not pull
+# in any network dependency, so this feature is only enabled by the builder.
+release-api = ["dep:reqwest", "dep:serde_json"]
+
+[dependencies]
+quick-xml = { workspace = true }
+serde_json = { workspace = true, optional = true }
+reqwest = { workspace = true, optional = true }

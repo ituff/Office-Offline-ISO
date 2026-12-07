@@ -1,0 +1,18 @@
+[package]
+name = "officeiso-installer"
+description = "On-disc installer: reads manifest.xml, guides product/component/language/architecture selection, installs and activates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "OfficeInstaller"
+path = "src/main.rs"
+
+[dependencies]
+officeiso-core = { workspace = true }
+officeiso-winui = { workspace = true }
+
+[build-dependencies]
+embed-resource = { workspace = true }

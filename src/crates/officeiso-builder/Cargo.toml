@@ -1,0 +1,28 @@
+[package]
+name = "officeiso-builder"
+description = "ISO builder: downloads Office install files through the ODT and packs installer, files and manifest into an ISO"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "OfficeIsoBuilder"
+path = "src/main.rs"
+
+[dependencies]
+officeiso-core = { workspace = true, features = ["release-api"] }
+reqwest = { workspace = true }
+sha2 = { workspace = true }
+officeiso-iso = { workspace = true }
+officeiso-winui = { workspace = true }
+windows = { workspace = true, features = [
+    "Win32_Security_Cryptography",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemInformation",
+    "Win32_System_Time",
+] }
+
+[build-dependencies]
+embed-resource = { workspace = true }
