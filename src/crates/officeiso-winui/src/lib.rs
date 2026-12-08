@@ -7,6 +7,7 @@
 //! wrappers.
 
 pub mod controls;
+pub mod icon;
 pub mod strings;
 pub mod sysinfo;
 pub mod theme;
