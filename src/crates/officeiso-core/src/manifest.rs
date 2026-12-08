@@ -37,10 +37,10 @@ impl LocalizedStrings {
     /// non-empty entry.
     pub fn get(&self, lang: UiLanguage) -> &str {
         match lang {
-            UiLanguage::Zh if !self.zh.is_empty() => &self.zh,
+            UiLanguage::Zh | UiLanguage::ZhTw if !self.zh.is_empty() => &self.zh,
             UiLanguage::Ja if !self.ja.is_empty() => &self.ja,
             _ if !self.en.is_empty() => &self.en,
-            UiLanguage::Zh if !self.zh.is_empty() => &self.zh,
+            UiLanguage::Zh | UiLanguage::ZhTw if !self.zh.is_empty() => &self.zh,
             UiLanguage::Ja if !self.ja.is_empty() => &self.ja,
             _ => "",
         }
@@ -332,7 +332,9 @@ pub fn generate(input: &ManifestInput<'_>) -> String {
 }
 
 fn write_names(w: &mut Writer<&mut Vec<u8>>, names: &crate::LocalizedText) {
-    for lang in UiLanguage::ALL {
+    // Fixed at the three document languages: the ISO format is defined that
+    // way and older installers parse exactly this set (DESIGN 6.2).
+    for lang in UiLanguage::MANIFEST {
         let mut el = BytesStart::new("Name");
         el.push_attribute(("lang", lang.code()));
         w.write_event(Event::Start(el)).expect("write to Vec");
@@ -481,13 +483,15 @@ pub fn parse(xml: &str) -> Result<IsoManifest, ManifestError> {
                 }
                 b"Name" => {
                     let lang_raw = attr(el, "lang", &reader)?.unwrap_or_default();
-                    let lang = UiLanguage::from_code(&lang_raw).ok_or_else(|| {
-                        ManifestError::InvalidValue {
+                    // Only the three document languages are valid here; a UI
+                    // language such as `de` has nowhere to be stored.
+                    let lang = UiLanguage::from_code(&lang_raw)
+                        .filter(|lang| UiLanguage::MANIFEST.contains(lang))
+                        .ok_or_else(|| ManifestError::InvalidValue {
                             element: "Name".into(),
                             attribute: "lang".into(),
                             value: lang_raw,
-                        }
-                    })?;
+                        })?;
                     name_capture = Some((lang, String::new()));
                 }
                 other => {
@@ -664,10 +668,13 @@ fn current_names_target<'a>(
 }
 
 fn set_name(names: &mut LocalizedStrings, lang: UiLanguage, text: String) {
+    // The manifest format carries three languages; a `Name lang="de"` from a
+    // hand-edited file is ignored rather than widening the struct.
     match lang {
-        UiLanguage::Zh => names.zh = text,
+        UiLanguage::Zh | UiLanguage::ZhTw => names.zh = text,
         UiLanguage::En => names.en = text,
         UiLanguage::Ja => names.ja = text,
+        _ => {}
     }
 }
 

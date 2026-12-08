@@ -1,9 +1,11 @@
-//! Tri-lingual string table (zh/en/ja) for user-visible text (DESIGN 9.10).
+//! Keyed string table for user-visible text (DESIGN 9.10).
 //!
 //! Apps register their strings once (`Strings::add`) and receive a
 //! [`StrKey`]; controls holding a `Localized` text re-resolve when the
-//! language switches. Phase 1's start-up failure strings stay as constants
-//! for the non-window error path.
+//! language switches. Chinese, English and Japanese are stored inline; the
+//! other UI languages resolve through `officeiso_core::i18n` and fall back to
+//! English. Phase 1's start-up failure strings stay as constants for the
+//! non-window error path.
 
 use officeiso_core::UiLanguage;
 
@@ -45,9 +47,12 @@ impl Strings {
         let item = &self.items[key.0 as usize];
         let pick = |lang: UiLanguage| -> &str {
             match lang {
-                UiLanguage::Zh => &item[0],
+                UiLanguage::Zh | UiLanguage::ZhTw => &item[0],
                 UiLanguage::En => &item[1],
                 UiLanguage::Ja => &item[2],
+                // Extra languages are keyed by their English text in the
+                // shared table (DESIGN 9.10); an unknown string stays English.
+                other => officeiso_core::i18n::translate(other, &item[1]).unwrap_or(&item[1]),
             }
         };
         let text = pick(self.language);
@@ -77,24 +82,20 @@ pub struct Message {
 }
 
 impl Message {
+    /// Always non-empty: unknown languages fall back to English.
     pub fn get(self, lang: UiLanguage) -> &'static str {
         match lang {
             UiLanguage::Zh => self.zh,
             UiLanguage::En => self.en,
             UiLanguage::Ja => self.ja,
+            other => officeiso_core::i18n::translate(other, self.en).unwrap_or(self.en),
         }
     }
 }
 
-/// Picks the UI language from the system's default UI language tag.
+/// Picks the UI language from a system language tag (`zh-CN`, `pt-BR`, …).
 pub fn ui_language_from_system_tag(tag: &str) -> UiLanguage {
-    if tag.starts_with("zh") {
-        UiLanguage::Zh
-    } else if tag.starts_with("ja") {
-        UiLanguage::Ja
-    } else {
-        UiLanguage::En
-    }
+    UiLanguage::from_code(tag).unwrap_or(UiLanguage::En)
 }
 
 pub const MANIFEST_MISSING: Message = Message {
@@ -122,9 +123,12 @@ mod tests {
     #[test]
     fn system_tag_maps_to_ui_language() {
         assert_eq!(ui_language_from_system_tag("zh-CN"), UiLanguage::Zh);
+        assert_eq!(ui_language_from_system_tag("zh-TW"), UiLanguage::ZhTw);
         assert_eq!(ui_language_from_system_tag("ja-JP"), UiLanguage::Ja);
         assert_eq!(ui_language_from_system_tag("en-US"), UiLanguage::En);
-        assert_eq!(ui_language_from_system_tag("de-DE"), UiLanguage::En);
+        assert_eq!(ui_language_from_system_tag("de-DE"), UiLanguage::De);
+        assert_eq!(ui_language_from_system_tag("pt-BR"), UiLanguage::Pt);
+        assert_eq!(ui_language_from_system_tag("xx-YY"), UiLanguage::En);
     }
 
     #[test]

@@ -10,9 +10,10 @@ use std::collections::HashMap;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreatePen, DeleteDC,
-    DeleteObject, DrawTextW, Ellipse, EndPaint, FillRect, GetStockObject, HDC, HFONT,
-    InvalidateRect, NULL_BRUSH, NULL_PEN, PAINTSTRUCT, PS_SOLID, RedrawWindow, RoundRect, SRCCOPY,
-    SelectObject, SetBkColor, SetBkMode, SetTextColor, TRANSPARENT,
+    DeleteObject, DrawTextW, Ellipse, EndPaint, FillRect, GetMonitorInfoW, GetStockObject, HDC,
+    HFONT, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, NULL_BRUSH,
+    NULL_PEN, PAINTSTRUCT, PS_SOLID, RedrawWindow, RoundRect, SRCCOPY, SelectObject, SetBkColor,
+    SetBkMode, SetTextColor, TRANSPARENT,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::{DRAWITEMSTRUCT, NMHDR, ODT_BUTTON, ODT_STATIC};
@@ -171,6 +172,7 @@ impl Window {
             }
         };
         register_main_window(hwnd);
+        crate::icon::apply(hwnd);
         let window = Window { hwnd };
 
         // Fonts at the window's DPI; controls created later pick them up.
@@ -201,15 +203,28 @@ impl Window {
                 windows::Win32::UI::WindowsAndMessaging::WINDOW_EX_STYLE(0),
                 dpi,
             );
-            let _ = SetWindowPos(
-                hwnd,
-                Some(HWND_TOP),
-                CW_USEDEFAULT,
-                CW_USEDEFAULT,
-                rect.right - rect.left,
-                rect.bottom - rect.top,
-                SWP_NOZORDER | windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE,
-            );
+            let outer_w = rect.right - rect.left;
+            let outer_h = rect.bottom - rect.top;
+            // Center on the work area and clamp to it. Letting the window
+            // manager pick the position (`CW_USEDEFAULT`) drifts downward on
+            // each launch, and on a 1024x768 screen the footer row ends up
+            // behind the taskbar where the user cannot reach it.
+            let (mut x, mut y, mut w, mut h) = (CW_USEDEFAULT, CW_USEDEFAULT, outer_w, outer_h);
+            let mut info = MONITORINFO {
+                cbSize: size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            if GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut info)
+                .as_bool()
+            {
+                let work = info.rcWork;
+                let (work_w, work_h) = (work.right - work.left, work.bottom - work.top);
+                w = outer_w.min(work_w);
+                h = outer_h.min(work_h);
+                x = work.left + (work_w - w) / 2;
+                y = work.top + (work_h - h) / 2;
+            }
+            let _ = SetWindowPos(hwnd, Some(HWND_TOP), x, y, w, h, SWP_NOZORDER);
         }
         Ok(window)
     }

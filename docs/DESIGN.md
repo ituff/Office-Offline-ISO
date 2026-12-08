@@ -34,7 +34,7 @@
 | 64 位和 32 位，一个 ISO 可同时包含两种 | ARM64 原生构建（ARM64 设备通过系统自带的 x64 模拟运行 64 位构建） |
 | 任意语言组合，多选 | 一个 ISO 同时放多个 LTSC 版本（清单格式已预留扩展点，见 6.3） |
 | 通过微软官方的 `ospp.vbs` 配置 KMS 服务器和产品密钥 | 任何形式的破解：第三方 KMS 仿真程序、内置服务器地址、绕过激活 |
-| 中、英、日三语界面 | |
+| 十一种界面语言（简中、繁中、英、日、韩、德、法、西、葡、俄、意），跟随系统 | 界面内手动切换语言（跟随系统即可） |
 
 ## 3. 术语
 
@@ -61,7 +61,7 @@
 |---|---|---|
 | `officeiso-core` | 库 | 目录数据、清单的生成与解析、ODT 配置 XML 生成、版本历史接口客户端、选择项校验规则。纯逻辑，不含 `unsafe` |
 | `officeiso-iso` | 库 | 调用 Windows 自带的 IMAPI2 把目录树写成 UDF 格式的 ISO，带进度回调 |
-| `officeiso-winui` | 库 | Win32 界面小框架：窗口、控件、布局、字体、高分屏缩放、三语字符串、后台任务向界面回传 |
+| `officeiso-winui` | 库 | Win32 界面小框架：窗口、控件、布局、字体、高分屏缩放、字符串表、后台任务向界面回传 |
 | `officeiso-installer` | `OfficeInstaller.exe`（32 位）、`OfficeInstaller64.exe`（64 位） | 安装端。两个构建共用同一份源码 |
 | `officeiso-builder` | `OfficeIsoBuilder.exe`（64 位） | 制作端。编译时把安装端的两个程序、图标和许可证文本嵌进自身 |
 
@@ -485,9 +485,13 @@ Office LTSC 2024 不含 Publisher，这是它和 2021 的主要差别。
 
 ### 9.10 界面语言、缩放与可用性
 
-- 界面语言三种：中文、英文、日文。字符串集中放在 `officeiso-winui` 的语言表里。
-- 字体使用 Windows 自己的界面字体。在本机实测是 Microsoft YaHei UI，中日英三种文字都能正确显示。
+- 界面语言十一种：简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、Español、Português、Русский、Italiano。按 `GetUserDefaultUILanguage` 的主语言 id 自动选择，中文再按子语言分简繁（台湾/香港/澳门取繁体）；`OFFICEISO_UI_LANG` 只用于 QA 覆盖。
+- 中文、英文、日文三语在调用点内联（`loc(language, zh, en, ja)`），因为这三语短且稳定，写在代码里比查表好读。其余八种放在 `officeiso-core/src/i18n`，以**英文原文为键**：`loc` 只把英文串交给表，命中就取该语言的列，没命中就回退英文。加一种语言＝表里加一列，192 个调用点一行都不用改。
+- 表按英文串排序后二分查找，`tables_are_sorted_and_unique` 守住顺序，`translations_cover_the_ui_table` 守住"不能悄悄丢行"。空单元格表示与英文相同（`ISO`、`ODT`、产品名）。
+- **ISO 清单仍是三语**（`UiLanguage::MANIFEST`）：`<Name lang>` 只写 zh/en/ja，因为 Office 产品名只有这三种官方译名，而且旧版安装端只解析这三种。UI 语言变多不影响光盘格式。目录/清单里的名称在繁体界面下回退到简体，在其它语言下回退到英文。
+- 字体使用 Windows 自己的界面字体。在本机实测是 Microsoft YaHei UI，中日韩英俄都能正确显示。
 - 程序清单声明按显示器感知的缩放（PerMonitorV2）。布局按 96 DPI 设计，运行时乘以窗口的缩放系数。
+- 版式按"最长的译文"留余量：德语、俄语、法语普遍比英文长 30%～40%，确认页的主按钮因此从 140 px 放宽到 184 px（`Installer maintenant` 20 个字符）；勾选框标签超宽时缩短措辞而不是加宽控件。
 - 全部使用系统原生控件，Tab 键顺序、输入法、屏幕阅读器等辅助功能由系统提供。
 
 ### 9.11 日志
@@ -508,7 +512,9 @@ Office LTSC 2024 不含 Publisher，这是它和 2021 的主要差别。
 - **控件 id**：同一页面内 id 必须唯一，`add_control` 在 debug 构建里断言重复 id——`control(id)` 只返回第一个匹配项，重号会让页面悄悄操作错控件。
 - **重绘模型**：窗口用内存 DC 双缓冲，一次 `BitBlt` 覆盖整个客户区，因此会把子控件一起盖掉。`WM_PAINT` 结束后必须对每个子控件发 `RedrawWindow(RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE)`，否则按钮和输入框会整块消失（2026-12-07 修复）。标签用 `NULL_BRUSH` 作为背景刷保持透明，只读和禁用控件才填底色。
 - **缩放**：程序清单声明 PerMonitorV2，`px(value, dpi) = (value*dpi + 48) / 96` 把逻辑坐标换算成物理像素；`WM_DPICHANGED` 时重建字体、按建议矩形调整窗口并重排控件。
-- **三语字符串表**与界面语言切换；后台任务在工作线程执行，通过窗口消息把进度和结果传回界面线程。
+- **窗口位置**：`Window::new` 按客户区反推外框尺寸后，用 `GetMonitorInfoW` 取工作区并居中，外框超过工作区时按工作区收窄。不能交给 `CW_USEDEFAULT`——窗口管理器每次启动都会往下漂一点，1024×768 上第 2 页起底部的「上一步/下一步」整行就落到任务栏下面，用户点不到（2026-12-08 修复）。客户区被压缩时，`footer_y()` 把按钮行上移、`card()` 同步收卡片高度，两者都以 `client_height()` 为准，660 时取原设计值。
+- **字符串表**：zh/en/ja 内联，其余八种走 `officeiso-core::i18n`（以英文原文为键，缺行回退英文）；后台任务在工作线程执行，通过窗口消息把进度和结果传回界面线程。
+- **图标**：`assets/officeiso.ico`（16～256 共 9 档，PNG 负载）用 `include_bytes!` 编进二进制，`icon::apply` 按 ICO 目录逐条 `CreateIconFromResourceEx`，再按系统度量（`SM_CXSMICON` / `SM_CXICON`）挑最接近的两档发 `WM_SETICON`，标题栏、任务栏和 Alt+Tab 一起生效。图标由 `scripts/make-icon.py` 逐尺寸单独绘制生成（不是从 256 缩放），换图改脚本重跑即可。
 - **验收钩子**：`OFFICEISO_START_PAGE` 直接打开指定页，`OFFICEISO_DPI` 覆盖缩放比例，两者只在 QA 截图时使用，正式运行不受影响。
 
 ### 10.2 `officeiso-iso`

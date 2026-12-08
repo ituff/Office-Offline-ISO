@@ -87,6 +87,8 @@ pub struct Builder {
 /// Snapshot handed to the background pipeline (owned, Send).
 #[derive(Clone)]
 pub struct PipelineInput {
+    /// UI language for the progress page and log lines.
+    pub language: UiLanguage,
     pub ltsc_year: u16,
     pub build: String,
     pub architectures: Vec<Architecture>,
@@ -102,6 +104,7 @@ pub struct PipelineInput {
 impl Builder {
     fn pipeline_input(&self) -> PipelineInput {
         PipelineInput {
+            language: self.language,
             ltsc_year: self.ltsc_year,
             build: self.build.clone(),
             architectures: self.architectures.clone(),
@@ -187,12 +190,13 @@ pub fn open(language: UiLanguage) {
     }
     let builder = Box::leak(state);
 
-    let title = match language {
-        UiLanguage::Zh => "Office LTSC ISO 制作工具",
-        UiLanguage::En => "Office LTSC ISO Builder",
-        UiLanguage::Ja => "Office LTSC ISO 作成ツール",
-    };
-    let mut window = Window::new(title, W, H, language).expect("builder window");
+    let title = officeiso_core::i18n::text(
+        language,
+        "Office LTSC ISO 制作工具",
+        "Office LTSC ISO Builder",
+        "Office LTSC ISO 作成ツール",
+    );
+    let mut window = Window::new(&title, W, H, language).expect("builder window");
     bind(builder);
     window.set_on_command(Box::new(on_command));
     window.set_on_task(Box::new(on_task));
@@ -253,12 +257,9 @@ fn builder_slot() -> &'static mut Builder {
 // ---------------------------------------------------------------------------
 
 impl Builder {
+    /// Localized fixed strings (zh/en/ja inline, the rest via `i18n`).
     fn loc(&self, zh: &str, en: &str, ja: &str) -> String {
-        match self.language {
-            UiLanguage::Zh => zh.to_string(),
-            UiLanguage::En => en.to_string(),
-            UiLanguage::Ja => ja.to_string(),
-        }
+        officeiso_core::i18n::text(self.language, zh, en, ja)
     }
 
     fn page_subtitle(&self) -> String {
@@ -1056,8 +1057,8 @@ fn render_languages(window: &mut Window, builder: &mut Builder) {
     );
 
     let presets: [(&str, &str, &str, &[&str]); 5] = [
-        ("简中", "简中", "簡体", &["zh-cn"]),
-        ("繁中", "繁中", "繁体", &["zh-tw"]),
+        ("简中", "ZH-CN", "簡体", &["zh-cn"]),
+        ("繁中", "ZH-TW", "繁体", &["zh-tw"]),
         ("English", "English", "English", &["en-us"]),
         ("日本語", "日本語", "日本語", &["ja-jp"]),
         (

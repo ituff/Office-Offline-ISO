@@ -179,15 +179,32 @@ pub fn disk_free_bytes(drive: &str) -> u64 {
 }
 
 /// The system's default UI language as the installer's UI language
-/// (DESIGN 9.4): zh* -> Chinese, ja -> Japanese, everything else English.
-/// Uses the Win32 primary-language id, not environment variables, so it is
-/// right inside an elevated process launched by a task.
+/// (DESIGN 9.4): the primary LANGID selects the language, the sublanguage
+/// distinguishes Simplified from Traditional Chinese. Uses the Win32 API, not
+/// environment variables, so it is right inside an elevated process launched
+/// by a task.
 pub fn system_ui_language() -> officeiso_core::UiLanguage {
-    use officeiso_core::UiLanguage;
     let langid = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };
-    match langid & 0x3FF {
-        0x04 => UiLanguage::Zh, // LANG_CHINESE
+    language_from_langid(langid)
+}
+
+/// Maps a Windows LANGID (`0x0404` = zh-TW) to a UI language.
+fn language_from_langid(langid: u16) -> officeiso_core::UiLanguage {
+    use officeiso_core::UiLanguage;
+    let primary = langid & 0x03FF;
+    let sublanguage = (langid >> 10) & 0x003F;
+    match primary {
+        // LANG_CHINESE: 1 Taiwan, 3 Hong Kong, 5 Macao use Traditional script.
+        0x04 if matches!(sublanguage, 0x01 | 0x03 | 0x05) => UiLanguage::ZhTw,
+        0x04 => UiLanguage::Zh,
         0x11 => UiLanguage::Ja, // LANG_JAPANESE
+        0x12 => UiLanguage::Ko, // LANG_KOREAN
+        0x07 => UiLanguage::De, // LANG_GERMAN
+        0x0C => UiLanguage::Fr, // LANG_FRENCH
+        0x0A => UiLanguage::Es, // LANG_SPANISH
+        0x16 => UiLanguage::Pt, // LANG_PORTUGUESE
+        0x19 => UiLanguage::Ru, // LANG_RUSSIAN
+        0x10 => UiLanguage::It, // LANG_ITALIAN
         _ => UiLanguage::En,
     }
 }
@@ -300,5 +317,23 @@ mod tests {
         if let Some(x86) = program_files_x86_dir() {
             assert!(x86.contains("(x86)"));
         }
+    }
+
+    #[test]
+    fn langid_maps_to_ui_language() {
+        use officeiso_core::UiLanguage;
+        assert_eq!(language_from_langid(0x0804), UiLanguage::Zh); // zh-CN
+        assert_eq!(language_from_langid(0x0404), UiLanguage::ZhTw); // zh-TW
+        assert_eq!(language_from_langid(0x0C04), UiLanguage::ZhTw); // zh-HK
+        assert_eq!(language_from_langid(0x0411), UiLanguage::Ja);
+        assert_eq!(language_from_langid(0x0412), UiLanguage::Ko);
+        assert_eq!(language_from_langid(0x0407), UiLanguage::De);
+        assert_eq!(language_from_langid(0x040C), UiLanguage::Fr);
+        assert_eq!(language_from_langid(0x0C0A), UiLanguage::Es); // es-ES modern sort
+        assert_eq!(language_from_langid(0x0416), UiLanguage::Pt); // pt-BR
+        assert_eq!(language_from_langid(0x0419), UiLanguage::Ru);
+        assert_eq!(language_from_langid(0x0410), UiLanguage::It);
+        assert_eq!(language_from_langid(0x0409), UiLanguage::En);
+        assert_eq!(language_from_langid(0x0415), UiLanguage::En); // Polish: not translated
     }
 }

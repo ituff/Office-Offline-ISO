@@ -4,9 +4,9 @@
 //! through the callback.
 
 use crate::ui::PipelineInput;
-use officeiso_core::LocalizedText;
 use officeiso_core::catalog;
 use officeiso_core::manifest::{self, Architecture, ManifestInput, ProductInput};
+use officeiso_core::{LocalizedText, UiLanguage, i18n};
 use officeiso_iso::{IsoProgress, build_iso};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -101,6 +101,7 @@ pub fn run(
     cancel: &Cancel,
     report: &mut Report<'_>,
 ) -> Result<Outcome, Failure> {
+    let language = builder.language;
     let channel = catalog::version_by_year(builder.ltsc_year)
         .map(|v| v.channel)
         .unwrap_or("PerpetualVL2024");
@@ -117,8 +118,15 @@ pub fn run(
         ("OfficeInstaller64.exe", crate::INSTALLER_X64),
     ] {
         if bytes.len() < 1024 || &bytes[..2] != b"MZ" {
-            return Err(Failure::Message(format!(
-                "嵌入的 {name} 不是有效程序(占位文件);请用 build.ps1 构建制作端"
+            return Err(Failure::Message(i18n::text(
+                language,
+                &format!("嵌入的 {name} 不是有效程序(占位文件);请用 build.ps1 构建制作端"),
+                &format!(
+                    "The embedded {name} is not a valid program (placeholder); build the builder with build.ps1"
+                ),
+                &format!(
+                    "埋め込まれた {name} は有効なプログラムではありません（プレースホルダー）。build.ps1 で作成ツールをビルドしてください"
+                ),
             )));
         }
     }
@@ -126,37 +134,62 @@ pub fn run(
     // 1. ODT acquisition (DESIGN 8.3).
     report(Event::Step {
         index: 0,
-        text: "获取 ODT".into(),
+        text: i18n::text(language, "获取 ODT", "Fetch ODT", "ODT を取得"),
     })?;
-    let odt = ensure_odt(&cache, report)?;
+    let odt = ensure_odt(&cache, language, report)?;
     if !verify_signature(&odt) {
-        return Err(Failure::Message("ODT 签名校验失败,拒绝使用该文件".into()));
+        return Err(Failure::Message(i18n::text(
+            language,
+            "ODT 签名校验失败,拒绝使用该文件",
+            "ODT signature check failed; the file is refused",
+            "ODT の署名検証に失敗したため、このファイルは使用しません",
+        )));
     }
     match signer_display_name(&odt) {
         Some(name) if name.to_ascii_lowercase().contains("microsoft") => {
-            report(Event::Detail(format!("ODT 签名校验通过(签名者: {name})")))?;
+            report(Event::Detail(i18n::text(
+                language,
+                &format!("ODT 签名校验通过(签名者: {name})"),
+                &format!("ODT signature verified (signer: {name})"),
+                &format!("ODT の署名を検証しました（署名者: {name}）"),
+            )))?;
         }
         Some(name) => {
-            return Err(Failure::Message(format!(
-                "ODT 签名者不是微软({name}),拒绝使用"
+            return Err(Failure::Message(i18n::text(
+                language,
+                &format!("ODT 签名者不是微软({name}),拒绝使用"),
+                &format!("The ODT signer is not Microsoft ({name}); refused"),
+                &format!(
+                    "ODT の署名者が Microsoft ではありません（{name}）。このファイルは使用しません"
+                ),
             )));
         }
         None => {
             // Chain trust already passed; a missing subject name is
             // unusual but not a reason to block the build.
-            report(Event::Detail("ODT 签名校验通过(未能读取签名者名称)".into()))?;
+            report(Event::Detail(i18n::text(
+                language,
+                "ODT 签名校验通过(未能读取签名者名称)",
+                "ODT signature verified (signer name unavailable)",
+                "ODT の署名を検証しました（署名者名を取得できません）",
+            )))?;
         }
     }
     let odt_version = file_version(&odt).unwrap_or_else(|| "unknown".into());
-    report(Event::Detail(format!(
-        "ODT 就绪: {} (版本 {odt_version})",
-        odt.display()
+    report(Event::Detail(i18n::text(
+        language,
+        &format!("ODT 就绪: {} (版本 {odt_version})", odt.display()),
+        &format!("ODT ready: {} (version {odt_version})", odt.display()),
+        &format!(
+            "ODT の準備完了: {}（バージョン {odt_version}）",
+            odt.display()
+        ),
     )))?;
 
     // 2. Build resolution (DESIGN 8.4).
     report(Event::Step {
         index: 1,
-        text: "解析 build".into(),
+        text: i18n::text(language, "解析 build", "Resolve build", "ビルドを解決"),
     })?;
     // Selected products must exist in the catalog for this LTSC year;
     // otherwise the manifest would silently lose its Products section.
@@ -165,22 +198,41 @@ pub fn run(
             .iter()
             .any(|p| p.id == product);
         if !known {
-            return Err(Failure::Message(format!(
-                "产品 {product} 不属于 LTSC {}(请检查选择)",
-                builder.ltsc_year
+            return Err(Failure::Message(i18n::text(
+                language,
+                &format!(
+                    "产品 {product} 不属于 LTSC {}(请检查选择)",
+                    builder.ltsc_year
+                ),
+                &format!(
+                    "Product {product} does not belong to LTSC {} (check the selection)",
+                    builder.ltsc_year
+                ),
+                &format!(
+                    "製品 {product} は LTSC {} に含まれません（選択を確認してください）",
+                    builder.ltsc_year
+                ),
             )));
         }
     }
     let build = if builder.build.trim().is_empty() {
         match latest_build(channel) {
             Some(build) => {
-                report(Event::Detail(format!("最新 build: {build}")))?;
+                report(Event::Detail(i18n::text(
+                    language,
+                    &format!("最新 build: {build}"),
+                    &format!("Latest build: {build}"),
+                    &format!("最新ビルド: {build}"),
+                )))?;
                 build
             }
             None => {
-                report(Event::Detail(
-                    "版本接口不可用,使用“最新”模式(下载配置不写 Version)".into(),
-                ))?;
+                report(Event::Detail(i18n::text(
+                    language,
+                    "版本接口不可用,使用“最新”模式(下载配置不写 Version)",
+                    "Release API unavailable; using “latest” (no Version in the download config)",
+                    "リリース API を利用できないため「最新」モードを使用します（ダウンロード構成に Version を書きません）",
+                )))?;
                 String::new()
             }
         }
@@ -200,7 +252,7 @@ pub fn run(
             .join(channel)
             .join(cache_build)
             .join(arch_dir(*arch));
-        std::fs::create_dir_all(&source).map_err(io_failure)?;
+        std::fs::create_dir_all(&source).map_err(|e| io_failure(language, e))?;
         let before = tree_bytes(&source);
         let product_ids: Vec<String> = builder.products.clone();
         let languages: Vec<String> = builder.languages.clone();
@@ -220,26 +272,40 @@ pub fn run(
             },
         );
         let config = source.join("download.xml");
-        std::fs::write(&config, xml).map_err(io_failure)?;
+        std::fs::write(&config, xml).map_err(|e| io_failure(language, e))?;
         report(Event::Step {
             index: 2,
-            text: format!("下载 {} 位安装文件", arch.id()),
+            text: i18n::text(
+                language,
+                &format!("下载 {} 位安装文件", arch.id()),
+                &format!("Downloading the {} payload", arch.id()),
+                &format!("{} ビットのペイロードをダウンロード中", arch.id()),
+            ),
         })?;
         let mut child = std::process::Command::new(&odt)
             .arg("/download")
             .arg(&config)
             .current_dir(&source)
             .spawn()
-            .map_err(io_failure)?;
+            .map_err(|e| io_failure(language, e))?;
         // Progress: poll cache bytes every 500 ms.
         let mut last_report = std::time::Instant::now();
         loop {
-            match child.try_wait().map_err(io_failure)? {
+            match child.try_wait().map_err(|e| io_failure(language, e))? {
                 Some(status) => {
                     let code = status.code().unwrap_or(-1);
                     if code != 0 {
-                        return Err(Failure::Message(format!(
-                            "ODT 下载失败,退出码 {code}(退出码 32 = 文件仍被占用,请稍后重试)"
+                        return Err(Failure::Message(i18n::text(
+                            language,
+                            &format!(
+                                "ODT 下载失败,退出码 {code}(退出码 32 = 文件仍被占用,请稍后重试)"
+                            ),
+                            &format!(
+                                "ODT download failed with exit code {code} (32 = file still in use; retry later)"
+                            ),
+                            &format!(
+                                "ODT のダウンロードに失敗しました（終了コード {code}）。32 はファイルが使用中です。しばらくしてから再試行してください"
+                            ),
                         )));
                     }
                     break;
@@ -254,27 +320,48 @@ pub fn run(
                     if last_report.elapsed() >= std::time::Duration::from_secs(2) {
                         last_report = std::time::Instant::now();
                         let now = tree_bytes(&source);
-                        report(Event::Detail(format!(
-                            "{} 已下载 {:.2} GB",
-                            arch.id(),
-                            now as f64 / 1e9
+                        report(Event::Detail(i18n::text(
+                            language,
+                            &format!("{} 已下载 {:.2} GB", arch.id(), now as f64 / 1e9),
+                            &format!("{}: {:.2} GB downloaded", arch.id(), now as f64 / 1e9),
+                            &format!("{}: {:.2} GB ダウンロード済み", arch.id(), now as f64 / 1e9),
                         )))?;
                     }
                 }
             }
         }
         let after = tree_bytes(&source);
-        report(Event::Detail(format!(
-            "{} 下载完成: +{:.2} GB(缓存共 {:.2} GB)",
-            arch.id(),
-            (after - before) as f64 / 1e9,
-            after as f64 / 1e9
+        report(Event::Detail(i18n::text(
+            language,
+            &format!(
+                "{} 下载完成: +{:.2} GB(缓存共 {:.2} GB)",
+                arch.id(),
+                (after - before) as f64 / 1e9,
+                after as f64 / 1e9
+            ),
+            &format!(
+                "{} download finished: +{:.2} GB (cache now {:.2} GB)",
+                arch.id(),
+                (after - before) as f64 / 1e9,
+                after as f64 / 1e9
+            ),
+            &format!(
+                "{} のダウンロード完了: +{:.2} GB（キャッシュ合計 {:.2} GB）",
+                arch.id(),
+                (after - before) as f64 / 1e9,
+                after as f64 / 1e9
+            ),
         )))?;
         // The version descriptor cab names the build when "latest" was used.
         if build.is_empty()
             && let Some(actual) = detect_cached_build(&source)
         {
-            report(Event::Detail(format!("实际下载的 build: {actual}")))?;
+            report(Event::Detail(i18n::text(
+                language,
+                &format!("实际下载的 build: {actual}"),
+                &format!("Build actually downloaded: {actual}"),
+                &format!("実際にダウンロードしたビルド: {actual}"),
+            )))?;
         }
     }
     let effective_build = if build.is_empty() {
@@ -290,7 +377,14 @@ pub fn run(
                         .join(arch_dir(*arch)),
                 )
             })
-            .ok_or_else(|| Failure::Message("无法确定下载的 build".into()))?
+            .ok_or_else(|| {
+                Failure::Message(i18n::text(
+                    language,
+                    "无法确定下载的 build",
+                    "Cannot determine the downloaded build",
+                    "ダウンロードしたビルドを特定できません",
+                ))
+            })?
     } else {
         build.clone()
     };
@@ -298,7 +392,12 @@ pub fn run(
     // 4. Staging (DESIGN 8.7).
     report(Event::Step {
         index: 3,
-        text: "暂存文件".into(),
+        text: i18n::text(
+            language,
+            "暂存文件",
+            "Stage files",
+            "ファイルをステージング",
+        ),
     })?;
     let staging = cache.join("staging").join(format!(
         "build-{}",
@@ -308,17 +407,19 @@ pub fn run(
             .unwrap_or(0)
     ));
     if staging.exists() {
-        std::fs::remove_dir_all(&staging).map_err(io_failure)?;
+        std::fs::remove_dir_all(&staging).map_err(|e| io_failure(language, e))?;
     }
-    std::fs::create_dir_all(staging.join("Office\\Data")).map_err(io_failure)?;
-    std::fs::copy(&odt, staging.join("setup.exe")).map_err(io_failure)?;
+    std::fs::create_dir_all(staging.join("Office\\Data")).map_err(|e| io_failure(language, e))?;
+    std::fs::copy(&odt, staging.join("setup.exe")).map_err(|e| io_failure(language, e))?;
     std::fs::write(staging.join("OfficeInstaller.exe"), crate::INSTALLER_X86)
-        .map_err(io_failure)?;
+        .map_err(|e| io_failure(language, e))?;
     std::fs::write(staging.join("OfficeInstaller64.exe"), crate::INSTALLER_X64)
-        .map_err(io_failure)?;
-    std::fs::write(staging.join("qr.jpg"), crate::QR_JPG).map_err(io_failure)?;
-    std::fs::write(staging.join("LICENSE.txt"), crate::LICENSE_TXT).map_err(io_failure)?;
-    std::fs::write(staging.join("Office.ico"), crate::ICON_ICO).map_err(io_failure)?;
+        .map_err(|e| io_failure(language, e))?;
+    std::fs::write(staging.join("qr.jpg"), crate::QR_JPG).map_err(|e| io_failure(language, e))?;
+    std::fs::write(staging.join("LICENSE.txt"), crate::LICENSE_TXT)
+        .map_err(|e| io_failure(language, e))?;
+    std::fs::write(staging.join("Office.ico"), crate::ICON_ICO)
+        .map_err(|e| io_failure(language, e))?;
     std::fs::write(
         staging.join("autorun.inf"),
         format!(
@@ -326,7 +427,7 @@ pub fn run(
             builder.volume_label
         ),
     )
-    .map_err(io_failure)?;
+    .map_err(|e| io_failure(language, e))?;
     // Version descriptor cabs sit at Office\Data root; content goes into the
     // per-build subdirectory (DESIGN 5, measured 2026-12-07).
     for arch in &builder.architectures {
@@ -344,7 +445,7 @@ pub fn run(
                     .is_some_and(|ext| ext.eq_ignore_ascii_case("cab"))
                 {
                     link_or_copy(&path, &staging.join("Office\\Data").join(entry.file_name()))
-                        .map_err(io_failure)?;
+                        .map_err(|e| io_failure(language, e))?;
                 }
             }
         }
@@ -354,21 +455,22 @@ pub fn run(
                 &data_dir,
                 &staging.join("Office\\Data").join(&effective_build),
             )
-            .map_err(io_failure)?;
+            .map_err(|e| io_failure(language, e))?;
         }
     }
 
     // 5. Manifest (DESIGN 6).
     report(Event::Step {
         index: 4,
-        text: "生成清单".into(),
+        text: i18n::text(language, "生成清单", "Write manifest", "マニフェストを生成"),
     })?;
     let manifest_xml = render_manifest(builder, channel, &effective_build, &odt_version);
-    std::fs::write(staging.join("manifest.xml"), manifest_xml).map_err(io_failure)?;
+    std::fs::write(staging.join("manifest.xml"), manifest_xml)
+        .map_err(|e| io_failure(language, e))?;
 
     // 6. ISO (DESIGN 8.7/8.8).
     let output_dir = PathBuf::from(&builder.output_dir);
-    std::fs::create_dir_all(&output_dir).map_err(io_failure)?;
+    std::fs::create_dir_all(&output_dir).map_err(|e| io_failure(language, e))?;
     let file_name = if builder.output_name.trim().is_empty() {
         format!(
             "Office_LTSC_{}_{}_{}langs_{}.iso",
@@ -393,9 +495,14 @@ pub fn run(
     let staging_bytes = tree_bytes(&staging);
     report(Event::Step {
         index: 5,
-        text: "写入 ISO".into(),
+        text: i18n::text(language, "写入 ISO", "Write ISO", "ISO を書き込み"),
     })?;
-    report(Event::Detail(format!("输出: {}", iso_path.display())))?;
+    report(Event::Detail(i18n::text(
+        language,
+        &format!("输出: {}", iso_path.display()),
+        &format!("Output: {}", iso_path.display()),
+        &format!("出力: {}", iso_path.display()),
+    )))?;
     let started = std::time::Instant::now();
     let mut last_report = std::time::Instant::now();
     let written = build_iso(
@@ -421,25 +528,43 @@ pub fn run(
             let _ = std::fs::remove_dir_all(&staging);
             Failure::Cancelled
         }
-        other => Failure::Message(format!("ISO 写入失败: {other}")),
+        other => Failure::Message(i18n::text(
+            language,
+            &format!("ISO 写入失败: {other}"),
+            &format!("ISO write failed: {other}"),
+            &format!("ISO の書き込みに失敗: {other}"),
+        )),
     })?;
-    report(Event::Detail(format!(
-        "ISO 完成: {:.2} GB,用时 {:.1} 秒",
-        written as f64 / 1e9,
-        started.elapsed().as_secs_f64()
+    report(Event::Detail(i18n::text(
+        language,
+        &format!(
+            "ISO 完成: {:.2} GB,用时 {:.1} 秒",
+            written as f64 / 1e9,
+            started.elapsed().as_secs_f64()
+        ),
+        &format!(
+            "ISO finished: {:.2} GB in {:.1} s",
+            written as f64 / 1e9,
+            started.elapsed().as_secs_f64()
+        ),
+        &format!(
+            "ISO 完成: {:.2} GB、所要 {:.1} 秒",
+            written as f64 / 1e9,
+            started.elapsed().as_secs_f64()
+        ),
     )))?;
 
     // 7. SHA-256 (DESIGN 8.8).
     report(Event::Step {
         index: 6,
-        text: "计算 SHA-256".into(),
+        text: i18n::text(language, "计算 SHA-256", "Hash the ISO", "SHA-256 を計算"),
     })?;
-    let hash = sha256_file(&iso_path).map_err(io_failure)?;
+    let hash = sha256_file(&iso_path).map_err(|e| io_failure(language, e))?;
     std::fs::write(
         iso_path.with_extension("iso.sha256"),
         format!("{hash} *{file_name}\r\n"),
     )
-    .map_err(io_failure)?;
+    .map_err(|e| io_failure(language, e))?;
 
     // 8. Drop staging (links only; the cache survives).
     let _ = std::fs::remove_dir_all(&staging);
@@ -451,31 +576,64 @@ pub fn run(
     })
 }
 
-fn io_failure(error: std::io::Error) -> Failure {
-    Failure::Message(format!("文件操作失败: {error}"))
+fn io_failure(language: UiLanguage, error: std::io::Error) -> Failure {
+    Failure::Message(i18n::text(
+        language,
+        &format!("文件操作失败: {error}"),
+        &format!("File operation failed: {error}"),
+        &format!("ファイル操作に失敗: {error}"),
+    ))
+}
+
+fn odt_failure(language: UiLanguage, error: reqwest::Error) -> Failure {
+    Failure::Message(i18n::text(
+        language,
+        &format!("ODT 下载失败: {error}"),
+        &format!("ODT download failed: {error}"),
+        &format!("ODT のダウンロードに失敗: {error}"),
+    ))
 }
 
 /// Ensures `cache/odt/setup.exe` exists, downloading from the official URL
 /// when absent. Existing files are reused (DESIGN 8.3 allows offline reuse).
-fn ensure_odt(cache: &Path, report: &mut Report<'_>) -> Result<PathBuf, Failure> {
+fn ensure_odt(
+    cache: &Path,
+    language: UiLanguage,
+    report: &mut Report<'_>,
+) -> Result<PathBuf, Failure> {
     let dir = cache.join("odt");
     let target = dir.join("setup.exe");
     if target.is_file() && std::fs::metadata(&target).map(|m| m.len()).unwrap_or(0) > 1_000_000 {
         return Ok(target);
     }
-    std::fs::create_dir_all(&dir).map_err(io_failure)?;
-    report(Event::Detail("下载 ODT …".into()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| io_failure(language, e))?;
+    report(Event::Detail(i18n::text(
+        language,
+        "下载 ODT …",
+        "Downloading the ODT…",
+        "ODT をダウンロードしています…",
+    )))?;
     let bytes = reqwest::blocking::get(ODT_URL)
-        .map_err(|e| Failure::Message(format!("ODT 下载失败: {e}")))?
+        .map_err(|e| odt_failure(language, e))?
         .error_for_status()
-        .map_err(|e| Failure::Message(format!("ODT 下载失败: {e}")))?
+        .map_err(|e| odt_failure(language, e))?
         .bytes()
-        .map_err(|e| Failure::Message(format!("ODT 下载失败: {e}")))?;
+        .map_err(|e| odt_failure(language, e))?;
     if bytes.len() < 1_000_000 || &bytes[..2] != b"MZ" {
-        return Err(Failure::Message("ODT 文件无效(不是 PE 文件)".into()));
+        return Err(Failure::Message(i18n::text(
+            language,
+            "ODT 文件无效(不是 PE 文件)",
+            "The ODT file is invalid (not a PE file)",
+            "ODT ファイルが無効です（PE ファイルではありません）",
+        )));
     }
-    std::fs::write(&target, &bytes).map_err(io_failure)?;
-    report(Event::Detail(format!("ODT 已下载: {} 字节", bytes.len())))?;
+    std::fs::write(&target, &bytes).map_err(|e| io_failure(language, e))?;
+    report(Event::Detail(i18n::text(
+        language,
+        &format!("ODT 已下载: {} 字节", bytes.len()),
+        &format!("ODT downloaded: {} bytes", bytes.len()),
+        &format!("ODT をダウンロードしました: {} バイト", bytes.len()),
+    )))?;
     Ok(target)
 }
 
@@ -813,6 +971,7 @@ mod tests {
 
     fn input() -> PipelineInput {
         PipelineInput {
+            language: UiLanguage::Zh,
             ltsc_year: 2024,
             build: "16.0.17932.21140".into(),
             architectures: vec![Architecture::X64],

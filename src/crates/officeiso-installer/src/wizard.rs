@@ -188,6 +188,8 @@ fn wizard_title(language: UiLanguage) -> &'static str {
         UiLanguage::Zh => "Office 安装向导",
         UiLanguage::En => "Office Setup Wizard",
         UiLanguage::Ja => "Office セットアップ ウィザード",
+        other => officeiso_core::i18n::translate(other, "Office Setup Wizard")
+            .unwrap_or("Office Setup Wizard"),
     }
 }
 
@@ -262,17 +264,22 @@ impl Wizard {
     }
 }
 
-/// Localized fixed strings helper (zh, en, ja).
+/// Localized fixed strings helper (zh, en, ja inline; the rest via `i18n`).
 fn loc(language: UiLanguage, zh: &str, en: &str, ja: &str) -> String {
-    match language {
-        UiLanguage::Zh => zh.to_string(),
-        UiLanguage::En => en.to_string(),
-        UiLanguage::Ja => ja.to_string(),
-    }
+    officeiso_core::i18n::text(language, zh, en, ja)
 }
 
 fn card(window: &mut Window, x: i32, y: i32, w: i32, h: i32) {
+    // Keep the card clear of the footer when the client area came out shorter
+    // than the design height (a 768-line screen, a remote session).
+    let h = h.min(window.client_height() - 24 - y).max(120);
     window.add_card(Rect { x, y, w, h });
+}
+
+/// Footer row top, derived from the real client height: the design value at the
+/// nominal 660, higher when the window had to be clamped to a short screen.
+fn footer_y(window: &Window) -> i32 {
+    (window.client_height() - 55).min(FOOTER_Y)
 }
 
 fn heading(window: &mut Window, id: u16, text: &str, x: i32, y: i32) {
@@ -341,6 +348,7 @@ fn wizard_render(window: &mut Window, wizard: &Wizard) {
 }
 
 fn render_nav(window: &mut Window, wizard: &Wizard) {
+    let footer = footer_y(window);
     let back_label = loc(wizard.language, "上一步", "Back", "戻る");
     window
         .add_fixed(
@@ -349,7 +357,7 @@ fn render_nav(window: &mut Window, wizard: &Wizard) {
             &back_label,
             Place::At(Rect {
                 x: SIDE,
-                y: FOOTER_Y,
+                y: footer,
                 w: 96,
                 h: BUTTON_H,
             }),
@@ -364,7 +372,7 @@ fn render_nav(window: &mut Window, wizard: &Wizard) {
             &about_label,
             Place::At(Rect {
                 x: SIDE + 106,
-                y: FOOTER_Y,
+                y: footer,
                 w: 96,
                 h: BUTTON_H,
             }),
@@ -386,7 +394,7 @@ fn render_nav(window: &mut Window, wizard: &Wizard) {
             &next_label,
             Place::At(Rect {
                 x: W - SIDE - width,
-                y: FOOTER_Y,
+                y: footer,
                 w: width,
                 h: BUTTON_H,
             }),
@@ -940,6 +948,7 @@ fn validate_forced_architecture(wizard: &Wizard) -> Option<Architecture> {
 }
 
 fn render_confirm(window: &mut Window, wizard: &Wizard) {
+    let footer = footer_y(window);
     card(window, SIDE, TOP, 500, CARD_H);
     heading(
         window,
@@ -1193,15 +1202,17 @@ fn render_confirm(window: &mut Window, wizard: &Wizard) {
         "Install now",
         "インストール開始",
     );
+    // Wide enough for the longest translation ("Installer maintenant", 20
+    // characters); the shorter ones simply centre in the extra space.
     window
         .add_fixed(
             ID_NEXT,
             Kind::Button,
             &install,
             Place::At(Rect {
-                x: W - SIDE - 140,
-                y: FOOTER_Y,
-                w: 140,
+                x: W - SIDE - 184,
+                y: footer,
+                w: 184,
                 h: BUTTON_H,
             }),
         )

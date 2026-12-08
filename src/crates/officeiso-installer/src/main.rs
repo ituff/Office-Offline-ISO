@@ -328,12 +328,9 @@ fn autoinstall() -> i32 {
     if code == 0 { 0 } else { 5 }
 }
 
-/// Language prefix of the system UI language ("zh", "ja", ...).
+/// Language prefix of the system UI language ("zh", "zh-tw", "de", ...).
 fn sysinfo_lite() -> String {
-    use officeiso_core::UiLanguage;
-    match officeiso_winui::sysinfo::system_ui_language() {
-        UiLanguage::Zh => "zh".to_string(),
-        UiLanguage::Ja => "ja".to_string(),
-        UiLanguage::En => "en".to_string(),
-    }
+    officeiso_winui::sysinfo::system_ui_language()
+        .code()
+        .to_string()
 }

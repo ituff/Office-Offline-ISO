@@ -409,3 +409,10 @@ Office Offline ISO/
   - 新增 `OFFICEISO_DPI` 环境变量覆盖缩放比例（QA 截图用，正式运行不读），配合 `OFFICEISO_START_PAGE` 可在 100%/125%/200% 下逐页复核。
   - 宿主侧安全复核：`OfficeInstaller64.exe --selftest` 与 32 位版均通过，生成的 `install.xml` 为 `OfficeClientEdition="64" Channel="PerpetualVL2024" Version="16.0.17932.21140"`、`ProPlus2024Volume` + `zh-cn` + 排除 `Lync`，全程未执行 `setup.exe`，开发机 Office 未受影响。
   - build.ps1 全绿（fmt/clippy -D warnings/76 测试/双架构/制作端/自检）；15 个页面在 125% 下逐页截图复核。
+- 2026-12-08（第十六次更新）：界面语言从三种扩到十一种，并把制作端的运行日志补成多语言。
+  - **语言集**：`UiLanguage` 增加 `ZhTw`、`Ko`、`De`、`Fr`、`Es`、`Pt`、`Ru`、`It`，共 11 种。`from_code` 容忍 `zh-TW`/`zh_TW`/`zhtw`/`zh-Hant`/`pt-BR` 等写法；`system_ui_language` 改按 LANGID 的主语言 + 子语言判断（0x0404/0x0C04/0x1404 取繁体）。
+  - **翻译表**：新增 `officeiso-core/src/i18n`，以**英文原文为键**，8 列译文（繁中/韩/德/法/西/葡/俄/意）。192 个 `loc()` 调用点一行没动：`loc` 把英文串交给表，命中取列、没命中回退英文。表内 158 条 UI 串 + 23 条流水线串，按英文排序二分查找；`tables_are_sorted_and_unique` 与 `translations_cover_the_ui_table` 两个测试守住顺序和覆盖率，`traditional_chinese_comes_from_the_table` 守住"繁体不能落回简体源串"。
+  - **清单格式不动**：新增 `UiLanguage::MANIFEST`（zh/en/ja），`write_names` 只写这三种，`parse` 也只接受这三种——UI 语言变多不影响 ISO 契约，旧安装端照样能读。
+  - **制作端日志**：`pipeline.rs` 里 31 条只有中文的过程消息（步骤名、下载进度、ODT 签名结果、各类失败原因）全部改成 `i18n::text(language, zh, en, ja)`，`PipelineInput` 增加 `language` 字段。`io_failure`/`odt_failure` 改为带语言参数，21 处 `map_err` 同步。
+  - **版式**：德语、俄语、法语普遍比英文长 30%～40%。确认页主按钮 140→184 px（`Installer maintenant` 被裁掉首字母）；德语 GVLK 勾选框标签从 `Im Datenträger enthaltenen GVLK verwenden` 缩短为 `GVLK aus dem Datenträger`。
+  - **验证**：以 `OFFICEISO_UI_LANG` 逐页截图复核 de/ru/ko/zh-tw/fr/es/pt/it（安装端 7 页、制作端 6 页），确认无截断、无英文残留、无重叠；`build.ps1` 全绿（fmt/clippy -D warnings/87 测试/双架构/制作端/自检）。

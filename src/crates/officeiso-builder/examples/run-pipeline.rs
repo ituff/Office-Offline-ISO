@@ -14,6 +14,7 @@ fn main() {
         std::process::exit(2);
     }
     let input = officeiso_builder::ui::PipelineInput {
+        language: officeiso_core::UiLanguage::En,
         ltsc_year: args.get(4).and_then(|v| v.parse().ok()).unwrap_or(2024),
         build: args.get(3).cloned().unwrap_or_default(),
         architectures: args[2]
