@@ -732,7 +732,13 @@ fn render_version(window: &mut Window, builder: &mut Builder) {
                 }),
             )
             .expect("version radio");
-        window.set_checked(id, builder.ltsc_year == version.year);
+    }
+    // One click moves the tick: `BM_SETCHECK` leaves the previous radio on.
+    if let Some(index) = catalog::VERSIONS
+        .iter()
+        .position(|version| version.year == builder.ltsc_year)
+    {
+        window.select_radio(ControlId(110 + index as u16));
     }
 
     heading(
@@ -879,7 +885,7 @@ fn render_version(window: &mut Window, builder: &mut Builder) {
     );
     label(
         window,
-        110,
+        113,
         &builder.loc(
             "可在欢迎页修改。",
             "Change it on the welcome page.",

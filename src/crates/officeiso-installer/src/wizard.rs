@@ -141,7 +141,13 @@ pub fn open(manifest: IsoManifest, environment: Environment, language: UiLanguag
         architecture,
         remove_msi: false,
         force_app_shutdown: false,
-        activation: ActivationInput::default(),
+        // The disc ships a GVLK for every product, so "use the built-in key"
+        // is the path that needs no typing; the manual key stays one click
+        // away and its field is disabled until it is picked.
+        activation: ActivationInput {
+            use_product_gvlk: true,
+            ..ActivationInput::default()
+        },
         use_activation: false,
         license_accepted: false,
         // The result page has nothing to show before a run; give the QA path a
@@ -834,9 +840,14 @@ fn render_architecture(window: &mut Window, wizard: &Wizard) {
                 }),
             )
             .expect("arch radio");
-        window.set_checked(id, wizard.architecture == *arch);
         window.set_enabled(id, available && (forced.is_none() || locked));
     }
+    // One click moves the selection; `BM_SETCHECK` would tick both.
+    window.select_radio(ControlId(if wizard.architecture == Architecture::X64 {
+        160
+    } else {
+        161
+    }));
     label(
         window,
         102,
@@ -1109,10 +1120,12 @@ fn render_confirm(window: &mut Window, wizard: &Wizard) {
         )
         .expect("port");
     window.control(ControlId(172)).set_cue_banner("1688");
+    // A checkbox, not a radio pair: the native radio group fires the sibling's
+    // click notification too, so the "manual key" field kept flipping back on.
     window
         .add_fixed(
             ControlId(173),
-            Kind::RadioButton,
+            Kind::CheckBox,
             &loc(
                 wizard.language,
                 "使用光盘内置 GVLK",
@@ -1127,24 +1140,22 @@ fn render_confirm(window: &mut Window, wizard: &Wizard) {
             }),
         )
         .expect("gvlk");
-    window
-        .add_fixed(
-            ControlId(174),
-            Kind::RadioButton,
-            &loc(
-                wizard.language,
-                "手输密钥（MAK）",
-                "Manual key (MAK)",
-                "手動キー（MAK）",
-            ),
-            Place::At(Rect {
-                x: SIDE + 538,
-                y: TOP + 226,
-                w: 268,
-                h: 24,
-            }),
-        )
-        .expect("mak");
+    window.set_checked(ControlId(173), wizard.activation.use_product_gvlk);
+    label(
+        window,
+        107,
+        &loc(
+            wizard.language,
+            "手输密钥（MAK）",
+            "Manual key (MAK)",
+            "手動キー（MAK）",
+        ),
+        Role::Muted,
+        SIDE + 538,
+        TOP + 226,
+        268,
+        20,
+    );
     window
         .add_fixed(
             ControlId(175),
@@ -1152,15 +1163,13 @@ fn render_confirm(window: &mut Window, wizard: &Wizard) {
             &wizard.activation.manual_key_text,
             Place::At(Rect {
                 x: SIDE + 538,
-                y: TOP + 254,
+                y: TOP + 250,
                 w: 268,
                 h: 30,
             }),
         )
         .expect("mak key");
-    window.set_checked(ControlId(173), wizard.activation.use_product_gvlk);
-    window.set_checked(ControlId(174), !wizard.activation.use_product_gvlk);
-    // The manual key only applies to the MAK path.
+    // The manual key only applies when the built-in GVLK is switched off.
     window.set_enabled(ControlId(175), !wizard.activation.use_product_gvlk);
     label(
         window,
@@ -1173,7 +1182,7 @@ fn render_confirm(window: &mut Window, wizard: &Wizard) {
         ),
         Role::Small,
         SIDE + 538,
-        TOP + 300,
+        TOP + 292,
         268,
         60,
     );
@@ -1472,14 +1481,11 @@ fn wizard_on_command(window: &mut Window, id: ControlId, code: u16) {
             window.set_enabled(ID_NEXT, wizard.license_accepted);
         }
         ControlId(173) => {
-            wizard.activation.use_product_gvlk = true;
-            window.set_checked(ControlId(173), true);
-            window.set_checked(ControlId(174), false);
-        }
-        ControlId(174) => {
-            wizard.activation.use_product_gvlk = false;
-            window.set_checked(ControlId(173), false);
-            window.set_checked(ControlId(174), true);
+            wizard.activation.use_product_gvlk = window.is_checked(ControlId(173));
+            window.set_enabled(ControlId(175), !wizard.activation.use_product_gvlk);
+            if !wizard.activation.use_product_gvlk {
+                window.control(ControlId(175)).set_focus();
+            }
         }
         ControlId(181) if wizard.page == Page::Result => {
             start_status_query(window, wizard);

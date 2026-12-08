@@ -174,7 +174,9 @@ impl Window {
         let window = Window { hwnd };
 
         // Fonts at the window's DPI; controls created later pick them up.
-        let dpi = unsafe { GetDpiForWindow(hwnd) };
+        // `OFFICEISO_DPI` overrides the real value so layout can be reviewed at
+        // 100/150/200 % without changing the system setting (QA only).
+        let dpi = forced_dpi().unwrap_or_else(|| unsafe { GetDpiForWindow(hwnd) });
         window.with_state(|state| {
             state.fonts.destroy();
             state.fonts = Fonts::create(dpi);
@@ -326,6 +328,13 @@ impl Window {
             Place::At(rect) => rect,
         };
         self.with_state(|state| {
+            // A repeated id makes `control()` hand back the first match, so the
+            // page would silently drive the wrong widget.
+            debug_assert!(
+                !state.controls.iter().any(|control| control.id == id),
+                "duplicate control id {}",
+                id.0
+            );
             SUPPRESS_COMMANDS.store(true, std::sync::atomic::Ordering::SeqCst);
             let created = controls::create(
                 id,
@@ -476,6 +485,29 @@ impl Window {
 
     pub fn set_enabled(&self, id: ControlId, enabled: bool) {
         self.control(id).set_enabled(enabled);
+    }
+
+    pub fn is_enabled(&self, id: ControlId) -> bool {
+        self.control(id).is_enabled()
+    }
+
+    /// Selects one radio button of a group. `BM_SETCHECK` alone is not enough:
+    /// the auto-radio keeps the previous member ticked, so the others are
+    /// cleared explicitly. No click is involved, so no click handler runs and
+    /// a page that re-renders on click cannot loop.
+    pub fn select_radio(&self, id: ControlId) {
+        let others: Vec<ControlHandle> = self.with_state(|state| {
+            state
+                .controls
+                .iter()
+                .filter(|control| control.kind == Kind::RadioButton && control.id != id)
+                .map(|control| ControlHandle { hwnd: control.hwnd })
+                .collect()
+        });
+        for other in others {
+            other.set_checked(false);
+        }
+        self.control(id).set_checked(true);
     }
 
     pub fn set_checked(&self, id: ControlId, checked: bool) {
@@ -714,7 +746,15 @@ unsafe extern "system" fn wnd_proc(
                         Kind::Label | Kind::Hyperlink => {
                             LRESULT(GetStockObject(NULL_BRUSH).0 as isize)
                         }
-                        _ if disabled => {
+                        // Only text fields get the grey fill: a disabled button
+                        // would paint a grey band across its whole label.
+                        Kind::SingleLine
+                        | Kind::MultiLine
+                        | Kind::ReadOnly
+                        | Kind::ReadOnlyLine
+                        | Kind::ComboBox
+                            if disabled =>
+                        {
                             LRESULT(theme::brush(theme::rgb(0xF2, 0xF4, 0xF7)).0 as isize)
                         }
                         _ => LRESULT(theme::brush(theme::SURFACE).0 as isize),
@@ -1092,6 +1132,17 @@ fn scale_rect(rect: Rect, dpi: u32) -> RECT {
 /// Logical (96 DPI) pixels to physical pixels, rounded.
 pub(crate) fn px(value: i32, dpi: u32) -> i32 {
     (value * dpi as i32 + 48) / 96
+}
+
+/// `OFFICEISO_DPI=192` forces the scale factor. Screenshot QA only: the
+/// system setting cannot be changed per process, and reviewing the layout at
+/// 200 % otherwise means logging out.
+fn forced_dpi() -> Option<u32> {
+    std::env::var("OFFICEISO_DPI")
+        .ok()?
+        .parse::<u32>()
+        .ok()
+        .filter(|dpi| (96..=384).contains(dpi))
 }
 
 unsafe fn fill(hdc: HDC, rect: RECT, color: u32) {

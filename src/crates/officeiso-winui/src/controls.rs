@@ -13,10 +13,10 @@ use windows::Win32::UI::Controls::{
     LVIF_TEXT, LVITEMW, LVM_DELETEALLITEMS, LVM_GETITEMCOUNT, LVM_GETITEMSTATE, LVM_INSERTCOLUMNW,
     LVM_INSERTITEMW, LVM_SETCOLUMNWIDTH, LVM_SETEXTENDEDLISTVIEWSTYLE, LVM_SETITEMSTATE,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, SetFocus};
+use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, IsWindowEnabled, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::HMENU;
 use windows::Win32::UI::WindowsAndMessaging::{
-    BM_GETCHECK, BM_SETCHECK, CB_ADDSTRING, CB_GETCURSEL, CB_RESETCONTENT, CB_SETCURSEL,
+    BM_CLICK, BM_GETCHECK, BM_SETCHECK, CB_ADDSTRING, CB_GETCURSEL, CB_RESETCONTENT, CB_SETCURSEL,
     CreateWindowExW, GetWindowTextLengthW, GetWindowTextW, SendMessageW, SetWindowTextW,
     WINDOW_STYLE, WM_SETFONT, WS_BORDER, WS_CHILD, WS_EX_CLIENTEDGE, WS_TABSTOP, WS_VISIBLE,
     WS_VSCROLL,
@@ -164,6 +164,19 @@ impl ControlHandle {
 
     pub fn is_checked(&self) -> bool {
         unsafe { SendMessageW(self.hwnd, BM_GETCHECK, None, None).0 as u32 == BST_CHECKED.0 }
+    }
+
+    /// Clicks the control. For a radio button this is the only way to move
+    /// the selection: `BM_SETCHECK` leaves the previously checked sibling
+    /// ticked.
+    pub fn click(&self) {
+        unsafe {
+            SendMessageW(self.hwnd, BM_CLICK, None, None);
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        unsafe { IsWindowEnabled(self.hwnd).as_bool() }
     }
 
     pub fn set_enabled(&self, enabled: bool) {

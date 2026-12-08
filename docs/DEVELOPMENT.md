@@ -402,3 +402,10 @@ Office Offline ISO/
   - 安装端 8 页全部重排并补齐：环境检测卡片、组件两列、主语言下拉 + 附加语言列表、架构锁定说明、确认页摘要卡 + 激活卡（GVLK/MAK）、结果页激活输出与状态查询。
   - 修复：清单 `built_at` 改为真实本地时间（含夏令时判断）；`detect_cached_build` 死代码清理；`main.rs` 头注释更新；程序清单未嵌入导致 DPI 被虚拟化为 96（`1 24 "app.manifest"` 写入 `.rc`）；创建控件时 `EN_CHANGE` 同步回调导致的启动 panic（`SUPPRESS_COMMANDS`）；**双缓冲 `BitBlt` 覆盖子控件导致按钮整块消失**（`WM_PAINT` 末尾 `RedrawWindow(RDW_INVALIDATE|RDW_UPDATENOW|RDW_NOERASE)`）；标签用实色刷导致文字背景溢出卡片（改 `NULL_BRUSH`）。
   - build.ps1 全绿：fmt/clippy（含 `-D warnings`）/76 个测试/双架构安装端/制作端/自检；新增 `OFFICEISO_START_PAGE` 环境变量用于逐页截图验收（仅移动页面游标，不改任何选择状态）。
+- 2026-12-08（第十五次更新）：界面重做收尾，修掉三处“看起来对、其实错”的控件行为。
+  - **单选组**：`BS_AUTORADIOBUTTON` 不接受 `BM_SETCHECK(BST_UNCHECKED)`，代码里“先勾自己、再取消另一个”的写法会留下两个勾。新增 `Window::select_radio`：先清同组其他单选，再勾目标，不用 `BM_CLICK`（点击会触发页面重绘回调，初始化时点一次可能递归）。架构页、LTSC 版本页改用它。
+  - **激活方式**：GVLK/MAK 从“两个单选”改成“一个复选框 + 一个 MAK 输入框”。单选组会把兄弟按钮的点击通知也发出来，导致 MAK 输入框刚被禁用又被打开；复选框语义单一，`set_checked` 稳定。默认勾选“使用光盘内置 GVLK”，MAK 框置灰（`WM_CTLCOLORSTATIC` 里只给文本类控件填灰底，禁用的按钮不再拉一条灰带）。
+  - **控件 id 重号**：版本页的“可在欢迎页修改。”静态文本与第一个 LTSC 单选都用 110，`control(id)` 只返回第一个匹配项。改号并给 `add_control` 加 debug 断言，重号会在开发构建里立刻 panic。
+  - 新增 `OFFICEISO_DPI` 环境变量覆盖缩放比例（QA 截图用，正式运行不读），配合 `OFFICEISO_START_PAGE` 可在 100%/125%/200% 下逐页复核。
+  - 宿主侧安全复核：`OfficeInstaller64.exe --selftest` 与 32 位版均通过，生成的 `install.xml` 为 `OfficeClientEdition="64" Channel="PerpetualVL2024" Version="16.0.17932.21140"`、`ProPlus2024Volume` + `zh-cn` + 排除 `Lync`，全程未执行 `setup.exe`，开发机 Office 未受影响。
+  - build.ps1 全绿（fmt/clippy -D warnings/76 测试/双架构/制作端/自检）；15 个页面在 125% 下逐页截图复核。
