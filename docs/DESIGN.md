@@ -8,7 +8,7 @@
 
 ### 1.1 现状
 
-项目目前是一套"固定配置"的脚本，只能制作一种 ISO：Office LTSC 2024、仅 64 位、5 个产品、3 种语言。产品清单和语言清单写死在两处（`2024/launcher/OfficeInstaller.cs` 和 `2024/configs/download.xml`），安装时对每个产品各跑一次 `setup.exe /configure`，换一种组合就要改代码。
+项目最初是一套"固定配置"的脚本，只能制作一种 ISO：Office LTSC 2024、仅 64 位、5 个产品、3 种语言。产品清单和语言清单写死在两处（旧版 `launcher/OfficeInstaller.cs` 和 `configs/download.xml`，已从仓库移除），安装时对每个产品各跑一次 `setup.exe /configure`，换一种组合就要改代码。
 
 ### 1.2 目标
 
@@ -520,7 +520,7 @@ Office LTSC 2024 不含 Publisher，这是它和 2021 的主要差别。
 ### 10.2 `officeiso-iso`
 
 - 接口：新建镜像（卷标）、加入目录树、写到文件（带进度回调）。
-- 实现调用 Windows 自带的 IMAPI2，文件系统为 UDF，与现有 `IsoBuilder.cs` 的参数一致。
+- 实现调用 Windows 自带的 IMAPI2，文件系统为 UDF，出盘参数沿用旧版实测结果（旧 `IsoBuilder.cs` 已从仓库移除）。
 - 2026 年 12 月 4 日的验证结果：用 Rust 调用 IMAPI2，对现有的 `2024/iso_root` 出盘耗时 3.6 秒，字节数与现有成品完全相同，盘内 28 个文件全部与源文件一致。
 
 ## 11. 安全、隐私与许可证
@@ -598,7 +598,7 @@ Office LTSC 2024 不含 Publisher，这是它和 2021 的主要差别。
 以下不在 v1.0 范围内，按需安排：
 
 - 校对工具（`ProofingTools`）选择。
-- 制作端的命令行模式与配置档，取代现在每月重跑的 `update_rebuild_iso.ps1`。
+- 制作端的命令行模式与配置档，取代旧版固定配置脚本（已从仓库移除）。
 - 把已有的安装源导入缓存，避免重新下载。
 - 静默安装加自绘进度。
 - 一个 ISO 同时放多个 LTSC 版本。

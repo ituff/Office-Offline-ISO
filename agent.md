@@ -45,26 +45,26 @@
 
 ```
 Office Offline ISO/
-├── agent.md                   本文件
+├── agent.md                         本文件
+├── README.md                        三语项目说明
+├── LICENSE                          GPL-3.0-or-later
+├── .github/workflows/release.yml    beta 标签的编译与发布
 ├── docs/
-│   ├── DESIGN.md              设计文档
-│   ├── DEVELOPMENT.md         开发计划与进度
-│   └── SPIKE-RESULTS.md       阶段 0 的验证记录（尚未创建）
-├── src/                       Rust 工作区（尚未创建，结构见 DEVELOPMENT.md 第 2 节）
-└── 2024/                      旧版成品与资产，原样保留
-    ├── update_rebuild_iso.ps1          旧版一键脚本，新工具完成前仍在用
-    ├── launcher/OfficeInstaller.cs     旧版安装界面（WinForms），三语文案可参考
-    ├── launcher/IsoBuilder.cs          旧版出 ISO 工具，IMAPI2 的参数可参考
-    ├── configs/download.xml            旧版下载配置
-    ├── Office/Data/16.0.17932.20910/   已下载的安装源（64 位，中英日，约 4.1 GB）
-    ├── iso_root/                       旧版 ISO 暂存目录
-    ├── Office_LTSC_2024_*.iso          旧版成品及 .sha256
-    ├── Office.ico、qr.jpg              图标与二维码素材
-    ├── setup.exe                       旧版 ODT 16.0.19929.20062
-    └── github/Office-Offline-ISO/      GitHub 仓库克隆，仓库 ituff/Office-Offline-ISO
+│   ├── DESIGN.md                    设计文档
+│   ├── DEVELOPMENT.md               开发计划与进度
+│   ├── SPIKE-RESULTS.md             实测记录
+│   ├── RELEASE_NOTES_beta.md        beta 发布说明
+│   ├── screenshots/                 README/Wiki 共用截图
+│   └── wiki/                        Wiki 中英文页面源文档
+├── scripts/                         开发与 VM 测试脚本
+├── src/                             Rust 工作区（core / iso / winui / installer / builder）
+│   ├── .cargo/config.toml           静态 CRT 配置
+│   ├── build.ps1                    一条龙构建
+│   └── crates/
+└── dist/                            构建产物（不入库）
 ```
 
-`2024/` 在新工具完成之前不要删除。其中 `iso_root` 是阶段 2 的回归数据：手写一份清单配合它，就能在制作端完成之前测试安装端。
+`2024/` 是本机保留的旧版数据与回归源，已由 `.gitignore` 排除，不属于仓库。
 
 ## 开发环境速查
 
@@ -84,25 +84,19 @@ Office Offline ISO/
 
 ## 测试环境速查
 
-- Hyper-V 已启用。账户 `hsiao` 已于 2026-12-04 加入 "Hyper-V Administrators" 组，但组身份要注销重新登录后才对新会话生效。开工前先确认 `Get-VM` 能用。详见 `docs/DEVELOPMENT.md` 4.2。
-- 可用的系统镜像在 `D:\OneDrive\OneDrive - MSSUPPORT\软件库\OS\Windows\`。本地可直接用的是 Windows 11 25H2（简体中文）和 Windows 10 22H2（英文）；选定的 Windows 10 LTSC 2021 和 Windows 11 LTSC 2024 只是云端占位，使用前必须先下载。列表见 `docs/DEVELOPMENT.md` 4.3。
-- 临时虚拟机只建在 `D:\VMachines\OfficeIso-Test\` 下。
+- Hyper-V 已启用，`hsiao` 已在 Hyper-V Administrators 组；开工前用 `Get-VM` 确认当前会话可用。
+- 测试用系统镜像在 `D:\VMachines\OfficeIso-Test\iso\`（已从 OneDrive 软件库复制到本地）。
+- 临时虚拟机只建在 `D:\VMachines\OfficeIso-Test\` 下；目前只有 `OfficeIso-Test-W11`，第二台 W10 LTSC 2021 已于 2026-12-09 按用户指示删除。
 
 ## 工作方式
 
-- 文档用中文；代码标识符和注释用英文；用户可见的文字走三语字符串表。
+- 文档用中文；代码标识符和注释用英文；用户可见的文字走多语言字符串表（zh/en/ja 内联，其余八种走 `officeiso-core::i18n`）。
 - 有新发现或设计变更，先改 `docs/DESIGN.md`，再调整 `docs/DEVELOPMENT.md` 的任务。
 - 每完成一项任务，更新 `docs/DEVELOPMENT.md` 第 10 节的进度。
 - 阶段 0 的每项验证结论写进 `docs/SPIKE-RESULTS.md`，并回填设计文档第 14 节。
 - 需要用户提供或确认的事项记在 `docs/DEVELOPMENT.md` 第 9 节，及时更新。
 
-## 旧版工具说明
+## 发布流程
 
-新工具完成之前，旧版脚本仍可使用，流程保留在这里备查：
-
-```powershell
-# 下载 → 编译启动器 → 暂存 → 出 ISO（可选参数 -SkipDownload -SkipCompile -IsoOutputDir）
-powershell -ExecutionPolicy Bypass -File "D:\AI\CC\Office Offline ISO\2024\update_rebuild_iso.ps1"
-```
-
-旧版的要点：固定为 Office LTSC 2024、仅 64 位、5 个产品、中英日三语；产品和语言写死在 `launcher\OfficeInstaller.cs` 与 `configs\download.xml` 两处，修改时要同步；安装时对每个产品各调用一次 `setup.exe /configure`；出 ISO 用 IMAPI2，文件系统为 UDF，`FreeMediaBlocks` 为 25000000。这些正是新设计要改掉的地方，不要把它们带进新代码。
+- 推送 `beta` 标签触发 `.github/workflows/release.yml`：Windows runner 上固定 Rust 1.96.0，跑 fmt/clippy/测试、双架构安装端、制作端与自检，打包后创建或更新预发布。
+- 发布说明在 `docs/RELEASE_NOTES_beta.md`；用户-facing 的 Wiki 页面源文档在 `docs/wiki/`，截图在 `docs/screenshots/`。

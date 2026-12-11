@@ -111,32 +111,26 @@ Office Offline ISO/
 
 软件库位置：`D:\OneDrive\OneDrive - MSSUPPORT\软件库\OS\Windows\`。
 
-| 镜像 | 大小 | 本地状态 | 用途 |
-|---|---|---|---|
-| Windows 11 25H2 商业版，简体中文，x64（2025 年 11 月更新） | 7.25 GB | 本地可用 | **第一台虚拟机**。LTSC 2024、2021、2019 都官方支持 Windows 11 |
-| Windows 10 22H2 消费者版，英文，x64（2025 年 1 月更新） | 6.7 GB | 本地可用 | 可选的第三台。验证英文界面和较新的 Windows 10 内部版本 |
-| Windows 10 企业版 LTSC 2021，简体中文，x64 | 4.7 GB | **仍是云端占位，尚未下载** | **第二台虚拟机**（用户 2026-12-04 选定）。Office LTSC 2024 官方支持的 Windows 10 版本。使用前必须先下载到本地 |
-| Windows 11 企业版 LTSC 2024，简体中文，x64 | 4.92 GB | 仅云端占位 | 可选 |
-| Windows Server 2022，简体中文，x64 | 5.41 GB | 本地可用 | 可选 |
+当前测试镜像已复制到 `D:\VMachines\OfficeIso-Test\iso\`，不再依赖 OneDrive 云端占位：
 
-两点说明：
+| 镜像 | 本地状态 | 用途 |
+|---|---|---|
+| Windows 11 企业版 LTSC 2024，简体中文，x64 | 已复制到本地 | 唯一在运行的 VM1 安装源 |
+| Windows 10 企业版 LTSC 2021，简体中文，x64 | 已复制到本地 | VM2 已删除，镜像保留备查，可按需重建 |
 
-- Office LTSC 2024 官方支持的 Windows 10 只有 LTSC 2019 和 LTSC 2021。用 22H2 测 2024 属于超出官方支持范围的验证，结果只作参考；测 2021 和 2019 则在支持范围内。
-- 软件库里没有 32 位 Windows 镜像。32 位安装端只能在 64 位系统的兼容模式下测试。要测 32 位系统需要用户提供 x86 镜像。
-- 云端占位的镜像一旦被读取就会触发 OneDrive 下载。第二台虚拟机创建前，由用户在资源管理器里把 LTSC 2021 镜像设为"始终保留在此设备上"，或经用户同意后由代理读取文件来触发下载。
+软件库里没有 32 位 Windows 镜像。32 位安装端只能在 64 位系统的兼容模式下验证；要测 32 位系统需要用户提供 x86 镜像。
 
 ### 4.4 临时虚拟机规格
 
-| 项目 | 第一台 | 第二台 | 第三台（可选） |
-|---|---|---|---|
-| 名称 | `OfficeIso-Test-W11` | `OfficeIso-Test-W10LTSC21` | `OfficeIso-Test-W10-22H2` |
-| 系统 | Windows 11 25H2，简体中文，x64 | Windows 10 企业版 LTSC 2021，简体中文，x64 | Windows 10 22H2，英文，x64 |
-| 代际 | 第 2 代，安全启动，虚拟 TPM | 第 2 代 | 第 2 代 |
-| 处理器 | 4 个 | 2 个 | 2 个 |
-| 内存 | 6 GB | 4 GB | 4 GB |
-| 系统盘 | 100 GB 动态扩展的 VHDX | 80 GB 动态扩展的 VHDX | 80 GB 动态扩展的 VHDX |
-| 网络 | 连接系统自带的交换机，可随时断开 | 同左 | 同左 |
-| 检查点 | 开启 | 开启 | 开启 |
+| 项目 | 当前虚拟机 |
+|---|---|
+| 名称 | `OfficeIso-Test-W11` |
+| 系统 | Windows 11 企业版 LTSC 2024，简体中文，x64 |
+| 代际 | 第 2 代，安全启动，虚拟 TPM |
+| 处理器 / 内存 | 4 个 / 6 GB |
+| 系统盘 | 100 GB 动态扩展的 VHDX |
+| 网络 | Default Switch，可随时断开 |
+| 检查点 | 开启，只保留 `clean` |
 
 - 存放位置：`D:\VMachines\OfficeIso-Test\`，新建的独立目录。
 - 网络：优先连接系统自带的 Default Switch，拿到权限后确认它是否存在。不新建、不修改任何已有的虚拟交换机。
@@ -332,15 +326,11 @@ Office Offline ISO/
 
 | 时间点 | 事项 |
 |---|---|
-| ~~等待用户允许开工~~ 已授权（2026-12-04） |
-| 现在 | 软件库 Windows 镜像全部变成 OneDrive 云端占位，需要下载其一到本地（VM1 用 Win11 LTSC 2024 4.92 GB；VM2 用 Win10 LTSC 2021 4.70 GB）。可在资源管理器里"始终保留在此设备"，或授权代理触发下载 |
-| 现在 | `OfficeIso-Test-W11` 的管理队列被 vmms 卡死（详见 SPIKE-RESULTS 0.0 节），方便时重启电脑或 Hyper-V 虚拟机管理服务 |
-| 现在 | 注销并重新登录（或重启电脑），让已完成的 Hyper-V 加组生效 |
-| 开工前 | 把 Windows 10 企业版 LTSC 2021 镜像下载到本地：在资源管理器里设为"始终保留在此设备上"，或同意由代理触发下载 |
-| 已确认（2026-12-04） | 虚拟机放在 `D:\VMachines\OfficeIso-Test\`；第一台用本地的 Windows 11 25H2 镜像，第二台用 Windows 10 LTSC 2021；许可证为 GPL v3 |
-| 可选 | 想测 32 位系统的话，提供一个 x86 的 Windows 镜像 |
-| 阶段 2 | 审阅确认页的许可声明文案 |
-| 阶段 4 | 确认 GitHub 仓库的迁移方式 |
+| 已完成 | 授权开工；Hyper-V 加组生效；镜像同步到本地；GitHub 仓库迁移到新结构；`beta` 标签发布 |
+| 已完成 | VM2 及其磁盘、镜像副本、应答文件、凭据文件按用户指示删除；只保留 `OfficeIso-Test-W11` |
+| 待办 | 人工观察双击盘符 AutoPlay 与未签名程序提示 |
+| 待办 | 补 TC-13 / TC-14 与 4.2 错误路径测试；Wiki 首次初始化后推送中英文页面 |
+| 可选 | 提供 x86 Windows 镜像，用于验证 32 位系统 |
 
 ## 10. 进度跟踪
 
@@ -420,7 +410,7 @@ Office Offline ISO/
 - 2026-12-09（第十七次更新）：测试 VM 收拢与凭据轮换（用户指示）。
   - 保留 `OfficeIso-Test-W11`，删除 `OfficeIso-Test-W10LTSC21`（先关机再 Remove-VM），连同 VHDX/AVHDX、VM 配置目录、W10 安装 ISO、`answer-w10*`、`guest-credentials-w10.txt` 一并清理，约释放 41.4 GB；`D:\VMachines\` 下其他既有 VM 和虚拟交换机未动。
   - W11 来宾 `tester` 密码按用户指定改新；同步写回 `guest-credentials.txt`、重建 `answer\autounattend.xml` 与 `answer.iso`、更新自动登录 `DefaultPassword`（此前未设置，AutoAdminLogon=1 会在重启后要求密码），并弹出应答光盘。
-  - 验证：PowerShell Direct 用新密码读取 `vm-verify.ps1` 全部字段通过；W11 仍在 Running，VHDX 与检查点未动。仓库脚本（`create-vm2.ps1`、`vm2-test-*.ps1`）与 `out2019/`、`out2021/` 测试产物保留。
+  - 验证：PowerShell Direct 用新密码读取 `vm-verify.ps1` 全部字段通过；W11 仍在 Running，VHDX 与检查点未动。VM2 专用脚本已清理；`out2019/`、`out2021/` 测试产物保留在本机（不入库）。
 - 2026-12-09（第十八次更新）：W11 回滚到 `clean`，删除其余两个检查点（用户指示）。
   - 先关机再 `Restore-VMSnapshot -Name clean`，随后删除 `自动检查点 - (2026/12/6 15:37)` 与 `office-installed`；现在只剩 `clean`，来宾未装 Office。启动顺序已恢复为 Windows Boot Manager 优先。
   - 回滚后当前差异盘上的密码写入仍在，`tester` 的新密码可直接用 PowerShell Direct 验证；期间用错误密码重试触发了本地账户锁定，约 15 分钟后自动解锁，自动登录恢复桌面，无需改密码。
