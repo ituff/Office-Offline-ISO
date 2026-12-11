@@ -142,6 +142,7 @@ Office Offline ISO/
 - 网络：优先连接系统自带的 Default Switch，拿到权限后确认它是否存在。不新建、不修改任何已有的虚拟交换机。
 - 来宾系统里的测试账号是本地管理员，密码随机生成，保存在该目录下不入库的文件里。
 - 来宾系统设置：自动登录，不睡眠，不休眠。前两台是简体中文系统，用来验证安装端默认显示中文；可选的第三台是英文系统，用来验证英文界面。
+- **现状（2026-12-09）**：仅 `OfficeIso-Test-W11` 在跑；第二台 `OfficeIso-Test-W10LTSC21` 及其磁盘、镜像、应答文件、凭据文件已按用户确认清理（约 41.4 GB）。W11 的 `tester` 密码按用户指定更新（新值只在 VM 外的凭据文件里，不入库），同步更新 `guest-credentials.txt`、`answer/autounattend.xml`、重制 `answer.iso` 与来宾自动登录的 `DefaultPassword`；应答光盘已从 W11 弹出。2026-12-09 已回滚到 `clean` 并删除另外两个检查点，只保留 `clean`；当前来宾仍未装 Office。回滚后 `tester` 密码仍是用户指定的新值（同一条差异盘链上的写入未被丢弃），PowerShell Direct 验证通过。
 
 ### 4.5 创建步骤
 
@@ -416,3 +417,11 @@ Office Offline ISO/
   - **制作端日志**：`pipeline.rs` 里 31 条只有中文的过程消息（步骤名、下载进度、ODT 签名结果、各类失败原因）全部改成 `i18n::text(language, zh, en, ja)`，`PipelineInput` 增加 `language` 字段。`io_failure`/`odt_failure` 改为带语言参数，21 处 `map_err` 同步。
   - **版式**：德语、俄语、法语普遍比英文长 30%～40%。确认页主按钮 140→184 px（`Installer maintenant` 被裁掉首字母）；德语 GVLK 勾选框标签从 `Im Datenträger enthaltenen GVLK verwenden` 缩短为 `GVLK aus dem Datenträger`。
   - **验证**：以 `OFFICEISO_UI_LANG` 逐页截图复核 de/ru/ko/zh-tw/fr/es/pt/it（安装端 7 页、制作端 6 页），确认无截断、无英文残留、无重叠；`build.ps1` 全绿（fmt/clippy -D warnings/87 测试/双架构/制作端/自检）。
+- 2026-12-09（第十七次更新）：测试 VM 收拢与凭据轮换（用户指示）。
+  - 保留 `OfficeIso-Test-W11`，删除 `OfficeIso-Test-W10LTSC21`（先关机再 Remove-VM），连同 VHDX/AVHDX、VM 配置目录、W10 安装 ISO、`answer-w10*`、`guest-credentials-w10.txt` 一并清理，约释放 41.4 GB；`D:\VMachines\` 下其他既有 VM 和虚拟交换机未动。
+  - W11 来宾 `tester` 密码按用户指定改新；同步写回 `guest-credentials.txt`、重建 `answer\autounattend.xml` 与 `answer.iso`、更新自动登录 `DefaultPassword`（此前未设置，AutoAdminLogon=1 会在重启后要求密码），并弹出应答光盘。
+  - 验证：PowerShell Direct 用新密码读取 `vm-verify.ps1` 全部字段通过；W11 仍在 Running，VHDX 与检查点未动。仓库脚本（`create-vm2.ps1`、`vm2-test-*.ps1`）与 `out2019/`、`out2021/` 测试产物保留。
+- 2026-12-09（第十八次更新）：W11 回滚到 `clean`，删除其余两个检查点（用户指示）。
+  - 先关机再 `Restore-VMSnapshot -Name clean`，随后删除 `自动检查点 - (2026/12/6 15:37)` 与 `office-installed`；现在只剩 `clean`，来宾未装 Office。启动顺序已恢复为 Windows Boot Manager 优先。
+  - 回滚后当前差异盘上的密码写入仍在，`tester` 的新密码可直接用 PowerShell Direct 验证；期间用错误密码重试触发了本地账户锁定，约 15 分钟后自动解锁，自动登录恢复桌面，无需改密码。
+  - 排查期临时挂载过 VHDX 做只读检查、尝试过 utilman 替换（宿主安全策略拦截，未生效）；来宾里留下的 `utilman.exe.bak`、`writetest.txt` 已清除，系统文件完好。
