@@ -1,0 +1,67 @@
+name: Build and publish beta
+
+on:
+  push:
+    tags:
+      - beta
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust (with 32-bit target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: i686-pc-windows-msvc
+
+      - name: Set up MSVC environment (rc.exe)
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build and verify
+        shell: pwsh
+        run: ./src/build.ps1
+
+      - name: Package release assets
+        shell: pwsh
+        run: |
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'release-assets'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item (Join-Path $dist 'OfficeIsoBuilder.exe') $out
+          Copy-Item (Join-Path $dist 'installer\OfficeInstaller.exe') (Join-Path $out 'OfficeInstaller.exe')
+          Copy-Item (Join-Path $dist 'installer\OfficeInstaller64.exe') (Join-Path $out 'OfficeInstaller64.exe')
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'LICENSE') (Join-Path $out 'LICENSE.txt')
+          $hashes = Get-ChildItem -File $out | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash
+            "$hash  $($_.Name)"
+          }
+          $hashes | Set-Content -Encoding ASCII (Join-Path $out 'SHA256SUMS.txt')
+          Get-ChildItem -File $out | Select-Object Name, Length
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta-build
+          path: release-assets/*
+
+      - name: Create or update beta release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $assets = @(Get-ChildItem -File 'release-assets' | ForEach-Object { $_.FullName })
+          gh release view beta --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload beta @assets --clobber
+          } else {
+            gh release create beta @assets --prerelease --title "Office Offline ISO beta" --notes-file docs/RELEASE_NOTES_beta.md
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

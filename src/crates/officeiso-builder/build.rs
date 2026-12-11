@@ -68,7 +68,10 @@ fn main() {
 }
 
 fn version_rc(version: &str, icon_path: &str, manifest_path: &str) -> String {
-    let numeric: Vec<&str> = version.split('.').collect();
+    // CARGO_PKG_VERSION may carry a prerelease suffix (e.g. 1.0.0-beta.1);
+    // VERSIONINFO numeric fields must stay plain integers.
+    let numeric_part = version.split(['-', '+']).next().unwrap_or(version);
+    let numeric: Vec<&str> = numeric_part.split('.').collect();
     let v = |i: usize| numeric.get(i).copied().unwrap_or("0").to_string();
     format!(
         r#"#include <windows.h>

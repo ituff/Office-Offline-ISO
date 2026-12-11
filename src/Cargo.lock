@@ -556,7 +556,7 @@ dependencies = [
 
 [[package]]
 name = "officeiso-builder"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 dependencies = [
  "embed-resource",
  "officeiso-core",
@@ -569,7 +569,7 @@ dependencies = [
 
 [[package]]
 name = "officeiso-core"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 dependencies = [
  "quick-xml",
  "reqwest",
@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "officeiso-installer"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 dependencies = [
  "embed-resource",
  "officeiso-core",
@@ -587,14 +587,14 @@ dependencies = [
 
 [[package]]
 name = "officeiso-iso"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "officeiso-winui"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 dependencies = [
  "officeiso-core",
  "windows",
