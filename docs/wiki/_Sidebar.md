@@ -1,0 +1,4 @@
+- [English — Home](Home)
+- [中文 — 首页](Home-zh-CN)
+- [Repository](https://github.com/ituff/Office-Offline-ISO)
+- [Releases (beta)](https://github.com/ituff/Office-Offline-ISO/releases)
