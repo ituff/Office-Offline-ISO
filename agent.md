@@ -47,7 +47,7 @@
 Office Offline ISO/
 ├── agent.md                         本文件
 ├── README.md                        三语项目说明
-├── LICENSE                          GPL-3.0-or-later
+├── LICENSE                          GPL-3.0（仅第 3 版）
 ├── .github/workflows/release.yml    beta 标签的编译与发布
 ├── docs/
 │   ├── DESIGN.md                    设计文档

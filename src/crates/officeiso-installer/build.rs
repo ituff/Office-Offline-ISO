@@ -71,7 +71,7 @@ BEGIN
             VALUE "FileDescription", "Office LTSC offline installer"
             VALUE "FileVersion", "{version}.0"
             VALUE "InternalName", "OfficeInstaller"
-            VALUE "LegalCopyright", "GPL-3.0-or-later"
+            VALUE "LegalCopyright", "GPL-3.0"
             VALUE "OriginalFilename", "OfficeInstaller.exe"
             VALUE "ProductName", "Office Offline ISO"
             VALUE "ProductVersion", "{version}.0"

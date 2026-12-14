@@ -94,4 +94,4 @@ Requires stable Rust (CI pins 1.96.0), VS Build Tools and the Windows SDK (`rc.e
 
 ## License
 
-GPL-3.0-or-later. The ODT and Office files inside a generated ISO are unmodified Microsoft binaries. This project provides no Office licence and no activation server.
+GPL v3 (SPDX: `GPL-3.0`). The ODT and Office files inside a generated ISO are unmodified Microsoft binaries. This project provides no Office licence and no activation server.

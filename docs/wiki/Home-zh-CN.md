@@ -94,4 +94,4 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1
 
 ## 许可证
 
-GPL-3.0-or-later。生成的 ISO 内的 ODT 与 Office 文件是微软未修改的原版。本项目不提供 Office 许可证，也不提供激活服务器。
+GPL v3（SPDX: `GPL-3.0`）。生成的 ISO 内的 ODT 与 Office 文件是微软未修改的原版。本项目不提供 Office 许可证，也不提供激活服务器。

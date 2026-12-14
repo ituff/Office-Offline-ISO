@@ -7,7 +7,7 @@ This is an early **beta** build of the rewritten Office LTSC offline ISO toolcha
 - `OfficeIsoBuilder.exe` — the online builder wizard. It downloads Office through the official Office Deployment Tool, verifies the Microsoft signature, and produces a UDF ISO plus a `.sha256` file.
 - `OfficeInstaller.exe` — 32-bit on-disc installer entry point. On 64-bit Windows it hands over to the 64-bit build.
 - `OfficeInstaller64.exe` — 64-bit on-disc installer.
-- `LICENSE.txt` — GPL-3.0-or-later.
+- `LICENSE.txt` — GPL v3 (SPDX: `GPL-3.0`).
 - `SHA256SUMS.txt` — SHA-256 hashes of the files above.
 
 The installer binaries are embedded inside the builder; you do not need to download them separately to make an ISO.

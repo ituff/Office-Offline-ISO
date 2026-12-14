@@ -97,7 +97,7 @@ BEGIN
             VALUE "FileDescription", "Office LTSC offline ISO builder"
             VALUE "FileVersion", "{version}.0"
             VALUE "InternalName", "OfficeIsoBuilder"
-            VALUE "LegalCopyright", "GPL-3.0-or-later"
+            VALUE "LegalCopyright", "GPL-3.0"
             VALUE "OriginalFilename", "OfficeIsoBuilder.exe"
             VALUE "ProductName", "Office Offline ISO"
             VALUE "ProductVersion", "{version}.0"

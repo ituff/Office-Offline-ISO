@@ -2263,7 +2263,7 @@ fn open_about(_window: &mut Window, builder: &Builder) {
     about
         .add_label(
             ControlId(3),
-            "GPL-3.0-or-later",
+            "GPL-3.0",
             Role::Muted,
             Place::At(Rect {
                 x: 158,

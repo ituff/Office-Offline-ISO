@@ -1973,7 +1973,7 @@ fn open_about(_window: &mut Window, wizard: &mut Wizard) {
     about
         .add_label(
             ControlId(6),
-            "GPL-3.0-or-later",
+            "GPL-3.0",
             Role::Muted,
             Place::At(Rect {
                 x: 46,

@@ -52,7 +52,7 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1
 
 ### 许可证与说明
 
-GPL-3.0-or-later。光盘内的 ODT 与 Office 安装文件是微软未修改的原版，版权归微软，再分发条件由使用者自行确认。本项目不提供 Office 许可证，也不内置任何激活服务器。
+GPL v3（SPDX: `GPL-3.0`）。光盘内的 ODT 与 Office 安装文件是微软未修改的原版，版权归微软，再分发条件由使用者自行确认。本项目不提供 Office 许可证，也不内置任何激活服务器。
 
 ---
 
@@ -98,7 +98,7 @@ Artifacts land in `dist\`. Pushing the `beta` tag builds and publishes a pre-rel
 
 ### License
 
-GPL-3.0-or-later. The ODT and Office payload inside a generated ISO are unmodified Microsoft binaries; redistribution conditions are the user's responsibility. This project provides no Office license and no activation server.
+GPL v3 (SPDX: `GPL-3.0`). The ODT and Office payload inside a generated ISO are unmodified Microsoft binaries; redistribution conditions are the user's responsibility. This project provides no Office license and no activation server.
 
 ---
 
@@ -144,4 +144,4 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1
 
 ### ライセンス
 
-GPL-3.0-or-later。生成した ISO 内の ODT と Office ファイルは Microsoft の未改変バイナリであり、再配布条件は利用者の責任です。本プロジェクトはライセンスや認証サーバーを提供しません。
+GPL v3（SPDX: `GPL-3.0`）。生成した ISO 内の ODT と Office ファイルは Microsoft の未改変バイナリであり、再配布条件は利用者の責任です。本プロジェクトはライセンスや認証サーバーを提供しません。
