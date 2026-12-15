@@ -9,7 +9,7 @@
 - **制作端**：选择 LTSC 版本、build、架构、语言，通过 ODT 下载安装文件，把安装端程序、安装文件、ODT 和清单文件打成 ISO。
 - **安装端**：在挂载的光盘里离线运行，用户选择产品、组件、语言、架构后一键安装，并可设置 KMS 服务器和密钥执行激活。
 
-**当前状态（2026-12-11）：阶段 0 主体、阶段 1（M1）、阶段 2、阶段 3 主体已完成；已迁移到 GitHub 新结构并打 `beta` 标签走 Actions 发布。** 用户已授权开工并多次要求继续。已完成并有实测记录：
+**当前状态（2026-12-15）：阶段 0 主体、阶段 1（M1）、阶段 2、阶段 3 主体已完成；已迁移到 GitHub 新结构。原 `beta` 预发布更名为 `0.9`（`v0.9.0`），本次更新为 `1.0`（`v1.0.0`），打 `v*` 标签走 Actions 发布。** 用户已授权开工并多次要求继续。已完成并有实测记录：
 
 - 安装端：五步向导（产品/组件/语言/架构/确认）、环境检测、一次 `/configure` 安装、结果页、ospp.vbs 激活区、关于页（二维码）；VM 端到端安装退出码 0。
 - 制作端：九页向导、ODT 获取（链信任 + 发布者必须 Microsoft）、构建解析、双架构下载、硬链接暂存、清单生成、UDF ISO、SHA-256、缓存管理。
@@ -18,7 +18,8 @@
 - **闭环已验证**：管线产出的 4.11 GB ISO 在 VM 里只读光盘安装成功（TC-11/TC-04 实质内容）。
 - 宿主侧安全复核：`--selftest`（32/64 位）通过，生成的 `install.xml` 内容正确，全程未执行 `setup.exe`。
 - **VM 逐页验收已完成（2026-12-08）**：`scripts/vm-wizard-shots.ps1`（宿主侧手工运行）把安装器和 `manifest.xml` 推进 guest，用 `ONLOGON + /RL HIGHEST` 计划任务按页启动向导，guest 内 `CopyFromScreen` 截图回传，7 页全部拿到。查出的问题：窗口用 `CW_USEDEFAULT` 定位，每次启动往下漂，1024×768 上「上一步/下一步」整行被任务栏挡住；已改为按工作区居中并收窄（`Window::new`），页脚和卡片高度改由 `client_height()` 推导。确认页的 MAK 输入框在 VM 里确实是灰底禁用态。
-- 剩余：0.7（双击盘符人工确认）、0.12（未签名提示）；TC-13/14、4.1/4.2 错误路径等发布前收尾；`beta` 之后的正式发布待确认。
+- **自动更新（2026-12-15，1.0）**：制作端启动时后台检查 GitHub Releases（API 直连 → 镜像 API → Atom → 镜像 Atom），页脚「检查更新」按钮在发现新版本时显示「发现新版本 x.y.z」，关于窗口也有入口。更新窗口默认经 `jscdn.msone.top` 加速下载 `OfficeIsoBuilder.exe`（失败回退直连），用同一 Release 的 `SHA256SUMS.txt` 校验 SHA-256，确认后复制自身为 `updates\updater-helper.exe` 以 `--apply-update` 替换并重启。实测：检查 + 镜像下载 2.8 MB + 校验通过。
+- 剩余：0.7（双击盘符人工确认）、0.12（未签名提示）；TC-13/14、4.1/4.2 错误路径等发布前收尾。
 
 开工前必读：
 
@@ -48,12 +49,13 @@ Office Offline ISO/
 ├── agent.md                         本文件
 ├── README.md                        三语项目说明
 ├── LICENSE                          GPL-3.0（仅第 3 版）
-├── .github/workflows/release.yml    beta 标签的编译与发布
+├── .github/workflows/release.yml    v* 标签的编译与发布
 ├── docs/
 │   ├── DESIGN.md                    设计文档
 │   ├── DEVELOPMENT.md               开发计划与进度
 │   ├── SPIKE-RESULTS.md             实测记录
-│   ├── RELEASE_NOTES_beta.md        beta 发布说明
+│   ├── RELEASE_NOTES.md             当前（1.0）发布说明
+│   ├── RELEASE_NOTES_0.9.md         0.9（原 beta）发布说明
 │   ├── screenshots/                 README/Wiki 共用截图
 │   └── wiki/                        Wiki 中英文页面源文档
 ├── scripts/                         开发与 VM 测试脚本
@@ -98,5 +100,5 @@ Office Offline ISO/
 
 ## 发布流程
 
-- 推送 `beta` 标签触发 `.github/workflows/release.yml`：Windows runner 上固定 Rust 1.96.0，跑 fmt/clippy/测试、双架构安装端、制作端与自检，打包后创建或更新预发布。
-- 发布说明在 `docs/RELEASE_NOTES_beta.md`；用户-facing 的 Wiki 页面源文档在 `docs/wiki/`，截图在 `docs/screenshots/`。
+- 推送 `v*` 标签（如 `v1.0.0`）触发 `.github/workflows/release.yml`：Windows runner 上固定 Rust 1.96.0，跑 fmt/clippy/测试、双架构安装端、制作端与自检，打包后创建或更新对应 Release（带 `-` 的标签为预发布，其余标记为 latest）。`v0.9*` 使用 `docs/RELEASE_NOTES_0.9.md`，其余使用 `docs/RELEASE_NOTES.md`。
+- 发布说明在 `docs/RELEASE_NOTES.md`（0.9 归档在 `docs/RELEASE_NOTES_0.9.md`）；用户-facing 的 Wiki 页面源文档在 `docs/wiki/`，截图在 `docs/screenshots/`。

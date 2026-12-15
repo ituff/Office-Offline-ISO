@@ -1,10 +1,14 @@
-name: Build and publish beta
+name: Build and publish release
 
 on:
   push:
     tags:
-      - beta
+      - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
 
 permissions:
   contents: write
@@ -50,19 +54,25 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: beta-build
+          name: release-build
           path: release-assets/*
 
-      - name: Create or update beta release
+      - name: Create or update release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notlike 'v*') { $tag = "${{ inputs.tag }}" }
+          if (-not $tag) { throw "No release tag" }
+          $notes = if ($tag -like 'v0.9*') { 'docs/RELEASE_NOTES_0.9.md' } else { 'docs/RELEASE_NOTES.md' }
           $assets = @(Get-ChildItem -File 'release-assets' | ForEach-Object { $_.FullName })
-          gh release view beta --json tagName 2>$null
+          gh release view $tag --json tagName 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload beta @assets --clobber
+            gh release upload $tag @assets --clobber
           } else {
-            gh release create beta @assets --prerelease --title "Office Offline ISO beta" --notes-file docs/RELEASE_NOTES_beta.md
+            $flags = @('--title', "Office Offline ISO $tag", '--notes-file', $notes)
+            if ($tag -match '-') { $flags += '--prerelease' } else { $flags += '--latest' }
+            gh release create $tag @assets @flags
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

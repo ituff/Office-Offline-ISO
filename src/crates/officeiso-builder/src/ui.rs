@@ -21,6 +21,7 @@ const BUTTON_H: i32 = 34;
 const ID_NEXT: ControlId = ControlId(10);
 const ID_BACK: ControlId = ControlId(11);
 const ID_ABOUT: ControlId = ControlId(12);
+const ID_UPDATE: ControlId = ControlId(13);
 const ID_CANCEL: ControlId = ControlId(14);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -81,6 +82,7 @@ pub struct Builder {
     progress_fraction: Option<f32>,
     progress_log: Vec<String>,
     done: Option<DoneInfo>,
+    latest_version: Option<String>,
     cancel: crate::pipeline::Cancel,
 }
 
@@ -175,6 +177,7 @@ pub fn open(language: UiLanguage) {
         progress_fraction: None,
         progress_log: Vec::new(),
         done: None,
+        latest_version: None,
         cancel: crate::pipeline::Cancel::new(),
     });
     if start_page == Page::Done {
@@ -203,6 +206,10 @@ pub fn open(language: UiLanguage) {
     render(&mut window, builder_slot());
     window.show();
     probe_network(&window);
+    probe_update(&window);
+    if std::env::var_os("OFFICEISO_OPEN_UPDATE").is_some() {
+        crate::update_ui::open(language);
+    }
     officeiso_winui::run_message_loop();
 }
 
@@ -327,6 +334,21 @@ impl Builder {
             cache_root()
         } else {
             std::path::PathBuf::from(text)
+        }
+    }
+
+    /// Footer update button: mentions a newer release once the start-up
+    /// check has found one.
+    fn update_button_label(&self) -> String {
+        match &self.latest_version {
+            Some(version) if crate::update::is_newer(version, crate::update::CURRENT_VERSION) => {
+                self.loc(
+                    &format!("发现新版本 {version}"),
+                    &format!("Update {version} available"),
+                    &format!("新バージョン {version} があります"),
+                )
+            }
+            _ => self.loc("检查更新", "Check updates", "更新を確認"),
         }
     }
 
@@ -530,6 +552,22 @@ fn render_footer(window: &mut Window, builder: &Builder) {
             }),
         )
         .expect("about");
+
+    let update_label = builder.update_button_label();
+    window
+        .add_fixed(
+            ID_UPDATE,
+            Kind::Button,
+            &update_label,
+            Place::At(Rect {
+                x: SIDE + 2 * (BUTTON_W + 10),
+                y: FOOTER_Y,
+                w: 170,
+                h: BUTTON_H,
+            }),
+        )
+        .expect("update");
+    window.set_enabled(ID_UPDATE, builder.page != Page::Progress);
 
     if builder.page == Page::Progress {
         let cancel_label = builder.loc("取消制作", "Cancel", "キャンセル");
@@ -1698,6 +1736,7 @@ fn on_command(window: &mut Window, id: ControlId, code: u16) {
             render(window, builder);
         }
         ID_ABOUT => open_about(window, builder),
+        ID_UPDATE => crate::update_ui::open(builder.language),
         ID_CANCEL => {
             builder.cancel.cancel();
             window.set_enabled(ID_CANCEL, false);
@@ -2091,6 +2130,14 @@ fn on_task(window: &mut Window, _task: u32, event: officeiso_winui::TaskEvent) {
             }
         }
         officeiso_winui::TaskEvent::Info(text) => {
+            if let Some(version) = text.strip_prefix("update:") {
+                if crate::update::is_newer(version, crate::update::CURRENT_VERSION) {
+                    builder.latest_version = Some(version.to_string());
+                    let label = builder.update_button_label();
+                    window.set_text(ID_UPDATE, &label);
+                }
+                return;
+            }
             builder.net = if text == "net:ok" {
                 NetStatus::Ok
             } else {
@@ -2154,6 +2201,19 @@ fn probe_network(window: &Window) {
         } else {
             "net:fail".into()
         }));
+    });
+}
+
+/// Start-up check for a newer GitHub release; the footer button label
+/// picks up the result through a `TaskEvent::Info("update:<version>")`.
+fn probe_update(window: &Window) {
+    window.spawn_task(8, |emit| {
+        if let Ok(release) = crate::update::check_latest() {
+            emit(officeiso_winui::TaskEvent::Info(format!(
+                "update:{}",
+                release.version
+            )));
+        }
     });
 }
 
@@ -2319,6 +2379,19 @@ fn open_about(_window: &mut Window, builder: &Builder) {
     about.set_primary(ControlId(6), true);
     about
         .add_fixed(
+            ControlId(8),
+            Kind::Button,
+            &builder.loc("检查更新", "Check updates", "更新を確認"),
+            Place::At(Rect {
+                x: 206,
+                y: 406,
+                w: 140,
+                h: BUTTON_H,
+            }),
+        )
+        .expect("update");
+    about
+        .add_fixed(
             ControlId(7),
             Kind::Button,
             &builder.loc("关闭", "Close", "閉じる"),
@@ -2330,11 +2403,13 @@ fn open_about(_window: &mut Window, builder: &Builder) {
             }),
         )
         .expect("close");
-    about.set_on_command(Box::new(|window, id, _code| match id {
+    let language = builder.language;
+    about.set_on_command(Box::new(move |window, id, _code| match id {
         ControlId(6) => {
             let _ = officeiso_winui::open_external(officeiso_winui::PROJECT_URL);
         }
         ControlId(7) => window.close(),
+        ControlId(8) => crate::update_ui::open(language),
         _ => {}
     }));
     about.relayout();

@@ -1,6 +1,13 @@
-# Beta build
+# 1.0 build
 
-This is an early **beta** build of the rewritten Office LTSC offline ISO toolchain. The core loop has been exercised in a clean Windows virtual machine (builder → ISO → offline install), but the release checklist is not complete yet. Treat it as a test build.
+Office Offline ISO **1.0.0** — the first stable release of the Rust rewrite. The previous `beta` pre-release has been renamed to **0.9**; 1.0 is the update released on top of it.
+
+## What's new in 1.0
+
+- **In-app update check** — the builder checks GitHub for the latest release at start-up and from the **Check updates** button in the footer (also available in the About window). When a newer version exists, the button shows the new version number.
+- **Accelerated download** — the update window downloads `OfficeIsoBuilder.exe` through the `jscdn.msone.top` GitHub mirror by default (toggleable), falls back to the direct GitHub URL when the mirror fails, and verifies the file against the release's `SHA256SUMS.txt` before installing.
+- **One-click install and restart** — after a verified download the builder replaces itself through a small helper process and restarts the new version.
+- **Version renumbering** — `1.0.0` is the current version; the former `beta` release is now `0.9` (`v0.9.0`, pre-release).
 
 ## What is included
 
@@ -12,20 +19,21 @@ This is an early **beta** build of the rewritten Office LTSC offline ISO toolcha
 
 The installer binaries are embedded inside the builder; you do not need to download them separately to make an ISO.
 
-## Verified so far
+## Verified
 
 - Builder → ISO → offline install loop for LTSC 2024, 2021 and 2019 (read-only disc, network disconnected, build version locked).
 - One `setup.exe /configure` call installs Office, Visio and Project together; components and language packs follow the selection.
 - Activation only uses Microsoft's own `ospp.vbs` (GVLK or MAK, KMS host/port supplied by the user). No built-in KMS address, no crack, no emulator.
 - 11 UI languages (zh-CN, zh-TW, en, ja, ko, de, fr, es, pt, ru, it), selected from the system UI language.
 - Installer binaries are under 1 MB each and need no external runtime (CRT statically linked).
+- Update check, mirrored download and `SHA256SUMS.txt` verification exercised against the GitHub releases of this repository.
 
-## Known limitations of this beta
+## Known limitations
 
 - The executables are **not code-signed**. Windows may show an "unknown publisher" warning on first run.
 - Double-clicking the disc drive depends on each Windows version's AutoPlay policy. The visible `OfficeInstaller.exe` on the disc root is always available as a fallback.
-- No release notes / migration of the old repository structure has been finalized beyond this beta tag.
 - A small number of test cases (manual AutoPlay observation, unsigned-prompt observation, download-cancel edge cases, low-disk error path) are still pending.
+- If the builder is stored in a write-protected folder, the self-replace step cannot complete and the downloaded file has to be run manually.
 - Please use the Wiki for the full guide: <https://github.com/ituff/Office-Offline-ISO/wiki>.
 
 ## Legal

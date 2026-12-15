@@ -3,6 +3,8 @@
 
 pub mod pipeline;
 pub mod ui;
+pub mod update;
+pub mod update_ui;
 
 /// The 32-bit installer, embedded at build time (DESIGN 5: generic entry).
 pub const INSTALLER_X86: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/OfficeInstaller.exe"));

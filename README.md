@@ -1,10 +1,10 @@
 # Office LTSC Offline ISO Builder
 
-[![Build and publish beta](https://github.com/ituff/Office-Offline-ISO/actions/workflows/release.yml/badge.svg)](https://github.com/ituff/Office-Offline-ISO/actions/workflows/release.yml)
+[![Build and publish release](https://github.com/ituff/Office-Offline-ISO/actions/workflows/release.yml/badge.svg)](https://github.com/ituff/Office-Offline-ISO/actions/workflows/release.yml)
 
 > 中文 · [English](#english) · [日本語](#日本語)
 >
-> Full guide with screenshots: [Wiki](https://github.com/ituff/Office-Offline-ISO/wiki) · Current build: `beta` (pre-release)
+> Full guide with screenshots: [Wiki](https://github.com/ituff/Office-Offline-ISO/wiki) · Current build: `1.0` (previous beta: `0.9`)
 
 ---
 
@@ -29,6 +29,7 @@
 - **产品可选**：Office 专业增强版/标准版、Visio 专业版/标准版、Project 专业版/标准版；一次调用安装全部所选产品，可排除组件。
 - **激活**：只调用微软官方 `ospp.vbs`，可填写 KMS 服务器与端口、选择光盘内置 GVLK 或手输 MAK；**不包含任何破解手段，不内置服务器地址**。
 - **多语言界面**：11 种界面语言（简中、繁中、英、日、韩、德、法、西、葡、俄、意），跟随系统语言。
+- **自动更新**：制作端检查 GitHub 最新 Release，可经 `jscdn.msone.top` 镜像加速下载并校验 SHA-256 后一键安装重启。
 - **小巧**：安装端 32 位约 598 KB、64 位约 686 KB，静态链接 CRT，干净 Windows 上无需运行时。
 
 ### 使用流程
@@ -48,7 +49,7 @@ rustup target add i686-pc-windows-msvc
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-产物在 `dist\`。推送 `beta` 标签会通过 GitHub Actions 自动构建并发布预发布版本。
+产物在 `dist\`。推送 `v*` 标签（如 `v1.0.0`）会通过 GitHub Actions 自动构建并发布；原 `beta` 预发布已更名为 `0.9`（`v0.9.0`）。
 
 ### 许可证与说明
 
@@ -77,6 +78,7 @@ A small Rust toolchain that builds **offline installation ISOs for Office LTSC 2
 - **Product choice** — Office Pro Plus/Standard, Visio Pro/Standard, Project Pro/Standard; one `setup.exe /configure` call installs everything, with optional component exclusions.
 - **Activation** — only Microsoft's `ospp.vbs`: KMS host/port plus an on-disc GVLK or a manually entered MAK. No crack, no bundled server address.
 - **11 UI languages** — zh-CN, zh-TW, en, ja, ko, de, fr, es, pt, ru, it, selected from the system UI language.
+- **Self-update** — the builder checks GitHub for the latest release, downloads it through the `jscdn.msone.top` mirror, verifies SHA-256 and installs with one click.
 - **Small** — installer builds are ~598 KB (32-bit) and ~686 KB (64-bit), with a statically linked CRT and no runtime dependency.
 
 ### Quick start
@@ -94,7 +96,7 @@ rustup target add i686-pc-windows-msvc
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-Artifacts land in `dist\`. Pushing the `beta` tag builds and publishes a pre-release through GitHub Actions.
+Artifacts land in `dist\`. Pushing a `v*` tag (e.g. `v1.0.0`) builds and publishes a release through GitHub Actions; the former `beta` pre-release is now `0.9` (`v0.9.0`).
 
 ### License
 
@@ -123,6 +125,7 @@ GPL v3 (SPDX: `GPL-3.0`). The ODT and Office payload inside a generated ISO are 
 - **製品選択**：Office / Visio / Project の各エディションを 1 回の `setup.exe /configure` でインストール。コンポーネント除外も可能。
 - **認証**：公式 `ospp.vbs` のみ。KMS ホスト/ポートと、ディスク内 GVLK または手入力 MAK に対応。クラックや組み込みサーバーは含みません。
 - **11 言語 UI**：簡体字、繁体字、英、日、韓、独、仏、西、葡、露、伊。システム言語に追従します。
+- **自動更新**：GitHub の最新リリースを確認し、`jscdn.msone.top` ミラーで高速ダウンロード、SHA-256 検証後にワンクリックでインストール・再起動します。
 - **軽量**：インストーラーは 32 ビット約 598 KB、64 ビット約 686 KB。CRT を静的リンクし、ランタイム不要です。
 
 ### 使い方
@@ -140,7 +143,7 @@ rustup target add i686-pc-windows-msvc
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-成果物は `dist\` に出力されます。`beta` タグをプッシュすると GitHub Actions がビルドとプレリリースを行います。
+成果物は `dist\` に出力されます。`v*` タグ（例：`v1.0.0`）をプッシュすると GitHub Actions がビルドとリリースを行います。旧 `beta` プレリリースは `0.9`（`v0.9.0`）に改名されました。
 
 ### ライセンス
 

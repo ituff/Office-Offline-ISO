@@ -415,3 +415,7 @@ Office Offline ISO/
   - 先关机再 `Restore-VMSnapshot -Name clean`，随后删除 `自动检查点 - (2026/12/6 15:37)` 与 `office-installed`；现在只剩 `clean`，来宾未装 Office。启动顺序已恢复为 Windows Boot Manager 优先。
   - 回滚后当前差异盘上的密码写入仍在，`tester` 的新密码可直接用 PowerShell Direct 验证；期间用错误密码重试触发了本地账户锁定，约 15 分钟后自动解锁，自动登录恢复桌面，无需改密码。
   - 排查期临时挂载过 VHDX 做只读检查、尝试过 utilman 替换（宿主安全策略拦截，未生效）；来宾里留下的 `utilman.exe.bak`、`writetest.txt` 已清除，系统文件完好。
+- 2026-12-15（第十九次更新）：版本更名与自动更新（1.0）。
+  - 版本：工作区版本由 `1.0.0-beta.1` 升到 `1.0.0`；原 `beta` 标签/Release 更名为 `v0.9.0`（0.9，预发布），发布说明归档为 `docs/RELEASE_NOTES_0.9.md`；新增 `docs/RELEASE_NOTES.md`（1.0）；`.github/workflows/release.yml` 改为 `v*` 标签触发，按标签自动选择说明文件与预发布/latest。
+  - 自动更新：新增 `officeiso-builder/src/update.rs`（GitHub Releases 检查：API 直连→镜像 API→Atom→镜像 Atom，语义版本比较，选最高正式版、无正式版回退预发布；经 `jscdn.msone.top` 前缀加速下载并在失败时回退直连；下载后按 `SHA256SUMS.txt` 校验；`apply_update` 助手替换并重启）与 `update_ui.rs`（独立更新窗口：版本信息、加速开关、进度条、检查/下载安装/发布页/关闭）。主窗口启动后台检查，页脚新增「检查更新」（发现新版本显示版本号），关于窗口新增入口；`main.rs` 增加 `--apply-update <new> <target>` 模式。
+  - 验证：`cargo test -p officeiso-builder` 11 项通过（新增 8 项版本/JSON/Atom/校验和测试），`clippy -D warnings` 通过；`update-probe` 实测检查到 Release 并经镜像下载 2,803,200 字节、SHA-256 校验通过；更新窗口与主窗口页脚 100% 截图复核无重叠截断。

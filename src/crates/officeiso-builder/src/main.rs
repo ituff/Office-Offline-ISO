@@ -15,6 +15,12 @@ fn main() {
     // phase 3. `windows_subsystem = "windows"` hides the console, so in
     // normal runs nothing is printed (same as release behaviour).
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 4 && args[1] == "--apply-update" {
+        std::process::exit(officeiso_builder::update::apply_update(
+            std::path::Path::new(&args[2]),
+            std::path::Path::new(&args[3]),
+        ));
+    }
     if args.len() == 2 && args[1] == "--selfcheck" {
         std::process::exit(selfcheck());
     }
