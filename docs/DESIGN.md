@@ -322,7 +322,7 @@ Office LTSC 2024 不含 Publisher，这是它和 2021 的主要差别。
 
 - 默认位置是 `%LOCALAPPDATA%\OfficeIsoBuilder`，可以改到其他磁盘。
 - 缓存按"渠道、build、架构"分别存放，任何组合都能单独复用，重复制作时只下载缺的部分。
-- 微软每月发布新 build，旧 build 的缓存不会被自动删除。制作端提供缓存管理界面，由用户手动清理。
+- 微软每月发布新 build，旧 build 的缓存不会被自动删除。欢迎页「缓存占用」行提供「清理缓存」按钮：一键删除缓存根目录下的 `cache`、`staging`、`odt`、`logs` 四个子目录，并显示释放的字节数；根目录下的其他文件（如 `updates`、用户自放文件）不动。缓存目录本身保留。
 
 ### 8.7 暂存与打包
 
@@ -354,7 +354,7 @@ Office LTSC 2024 不含 Publisher，这是它和 2021 的主要差别。
 
 - **版本来源**：GitHub 仓库 `ituff/Office-Offline-ISO` 的 Releases。优先请求 `GET /repos/ituff/Office-Offline-ISO/releases?per_page=10`；API 被限流或不可用时依次尝试经 `jscdn.msone.top` 代理的 API、直接访问 `releases.atom`、代理访问 Atom。解析后取语义版本最高的**正式版**（无正式版时才回退到预发布），与当前程序版本（`CARGO_PKG_VERSION`）按 `major.minor.patch` 比较。
 - **入口**：主窗口页脚「检查更新」按钮（启动时后台检查一次，发现新版本后按钮文案变为「发现新版本 x.y.z」）；关于窗口里的「检查更新」按钮。两者都打开独立的更新窗口。
-- **下载**：资源名固定为 `OfficeIsoBuilder.exe`。默认使用 `https://jscdn.msone.top/<原始 GitHub URL>` 加速，可在窗口内取消勾选；主线路失败时自动回退另一条线路。下载到 `%LOCALAPPDATA%\OfficeIsoBuilder\updates\OfficeIsoBuilder-<版本>.exe`，流式写入 `.part` 后改名。
+- **下载**：资源名固定为 `OfficeIsoBuilder.exe`。默认使用镜像前缀 `https://jscdn.msone.top/<原始 GitHub URL>` 加速，可在窗口内取消勾选；主线路失败时自动回退另一条线路。界面文案只写「镜像」，不显示镜像域名（1.1 起）。下载到 `%LOCALAPPDATA%\OfficeIsoBuilder\updates\OfficeIsoBuilder-<版本>.exe`，流式写入 `.part` 后改名。
 - **校验**：下载完成后读取同一 Release 的 `SHA256SUMS.txt`（同样支持代理/直连回退），比对 `OfficeIsoBuilder.exe` 的 SHA-256；不一致则删除文件并报错，取不到校验文件时提示未校验但允许继续。
 - **安装**：把当前可执行文件复制为 `updates\updater-helper.exe`，以 `--apply-update <新文件> <目标文件>` 启动后退出当前进程；助手循环等待旧进程释放目标文件（最长 90 秒），复制替换并重新启动新版本。目标目录不可写时弹出错误对话框，提示手动运行已下载文件。
 

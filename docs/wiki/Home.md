@@ -1,8 +1,8 @@
 # Office LTSC Offline ISO Builder
 
-[中文版](Home-zh-CN.md) · [Repository](https://github.com/ituff/Office-Offline-ISO) · [Download 1.0](https://github.com/ituff/Office-Offline-ISO/releases/latest) · [0.9 notes](https://github.com/ituff/Office-Offline-ISO/releases/tag/v0.9.0)
+[中文版](Home-zh-CN.md) · [Repository](https://github.com/ituff/Office-Offline-ISO) · [Download 1.1](https://github.com/ituff/Office-Offline-ISO/releases/latest) · [0.9 notes](https://github.com/ituff/Office-Offline-ISO/releases/tag/v0.9.0)
 
-> **Status:** `1.0` stable (the former `beta` pre-release has been renamed to `0.9`). The builder → ISO → offline install loop has been verified in a clean Windows VM for LTSC 2024, 2021 and 2019. A few release checks are still pending; see [Known limitations](#known-limitations).
+> **Status:** `1.1` stable (the former `beta` pre-release has been renamed to `0.9`). The builder → ISO → offline install loop has been verified in a clean Windows VM for LTSC 2024, 2021 and 2019. A few release checks are still pending; see [Known limitations](#known-limitations).
 
 ## What this app does
 
@@ -41,7 +41,7 @@ This rewrite turns it into a general tool:
 
 ### Step 1 — Build an ISO (needs internet)
 
-1. Download `OfficeIsoBuilder.exe` from [Releases](https://github.com/ituff/Office-Offline-ISO/releases/latest) and run it on Windows 10/11 x64. Later, use **Check updates** in the footer (or in the About window) to check GitHub for the latest version, download it through the `jscdn.msone.top` mirror, verify it and install with one click.
+1. Download `OfficeIsoBuilder.exe` from [Releases](https://github.com/ituff/Office-Offline-ISO/releases/latest) and run it on Windows 10/11 x64. Later, use **Check updates** in the footer (or in the About window) to check GitHub for the latest version, download it through the built-in mirror, verify it and install with one click; the welcome page can clear the cache with one click.
 2. **Welcome**: check network / disk space / cache / ODT; optionally change the cache directory.
 3. **Version**: pick LTSC 2024/2021/2019, a build (default: latest) and one or both architectures.
 4. **Products**: decide which suites appear in the on-disc installer and which are checked by default. This does not change the ISO size.
@@ -83,7 +83,7 @@ rustup target add i686-pc-windows-msvc
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-Requires stable Rust (CI pins 1.96.0), VS Build Tools and the Windows SDK (`rc.exe`). Output goes to `dist\`. Pushing a `v*` tag (e.g. `v1.0.0`) runs the GitHub Actions workflow, which builds, tests, packages and publishes the release.
+Requires stable Rust (CI pins 1.96.0), VS Build Tools and the Windows SDK (`rc.exe`). Output goes to `dist\`. Pushing a `v*` tag (e.g. `v1.1.0`) runs the GitHub Actions workflow, which builds, tests, packages and publishes the release.
 
 ## Known limitations
 

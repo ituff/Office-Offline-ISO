@@ -1,8 +1,8 @@
 # Office LTSC 离线安装 ISO 制作工具
 
-[English](Home.md) · [项目仓库](https://github.com/ituff/Office-Offline-ISO) · [下载 1.0](https://github.com/ituff/Office-Offline-ISO/releases/latest) · [0.9 说明](https://github.com/ituff/Office-Offline-ISO/releases/tag/v0.9.0)
+[English](Home.md) · [项目仓库](https://github.com/ituff/Office-Offline-ISO) · [下载 1.1](https://github.com/ituff/Office-Offline-ISO/releases/latest) · [0.9 说明](https://github.com/ituff/Office-Offline-ISO/releases/tag/v0.9.0)
 
-> **状态：** `1.0` 正式版（原 `beta` 预发布已更名为 `0.9`）。制作端 → ISO → 断网安装的闭环已在干净 Windows 虚拟机里对 LTSC 2024 / 2021 / 2019 验证；仍有少量发布检查未完成，见[已知限制](#已知限制)。
+> **状态：** `1.1` 正式版（原 `beta` 预发布已更名为 `0.9`）。制作端 → ISO → 断网安装的闭环已在干净 Windows 虚拟机里对 LTSC 2024 / 2021 / 2019 验证；仍有少量发布检查未完成，见[已知限制](#已知限制)。
 
 ## 这个软件能做什么
 
@@ -41,7 +41,7 @@
 
 ### 第 1 步：制作 ISO（需要联网）
 
-1. 从 [Releases](https://github.com/ituff/Office-Offline-ISO/releases/latest) 下载 `OfficeIsoBuilder.exe`，在 Windows 10/11 x64 上运行。之后可在页脚「检查更新」或关于窗口里检查 GitHub 最新版本，经 `jscdn.msone.top` 加速下载并校验后一键安装重启。
+1. 从 [Releases](https://github.com/ituff/Office-Offline-ISO/releases/latest) 下载 `OfficeIsoBuilder.exe`，在 Windows 10/11 x64 上运行。之后可在页脚「检查更新」或关于窗口里检查 GitHub 最新版本，经镜像加速下载并校验后一键安装重启；欢迎页可一键清理缓存。
 2. **欢迎页**：查看网络 / 磁盘 / 缓存 / ODT 状态，可修改缓存目录。
 3. **版本页**：选 LTSC 2024/2021/2019、build（默认最新）、架构（64 位和/或 32 位）。
 4. **产品页**：决定安装界面里显示哪些套件、哪些默认勾选。勾选不影响 ISO 体积。
@@ -83,7 +83,7 @@ rustup target add i686-pc-windows-msvc
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-需要 Rust 稳定版（CI 固定 1.96.0）、VS Build Tools 和 Windows SDK（`rc.exe`）。产物在 `dist\`。推送 `v*` 标签（如 `v1.0.0`）会触发 GitHub Actions：构建、测试、打包并发布版本。
+需要 Rust 稳定版（CI 固定 1.96.0）、VS Build Tools 和 Windows SDK（`rc.exe`）。产物在 `dist\`。推送 `v*` 标签（如 `v1.1.0`）会触发 GitHub Actions：构建、测试、打包并发布版本。
 
 ## 已知限制
 

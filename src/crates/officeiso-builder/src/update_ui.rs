@@ -102,9 +102,9 @@ fn render(window: &mut Window, state: &UpdateState) {
     window.set_chrome(Chrome {
         title: state.loc("检查更新", "Check for updates", "更新を確認"),
         subtitle: state.loc(
-            "从 GitHub 获取最新发布版本，可经 jscdn.msone.top 加速下载。",
-            "Fetch the latest release from GitHub; downloads can use the jscdn.msone.top mirror.",
-            "GitHub から最新リリースを取得します。jscdn.msone.top ミラーで高速化できます。",
+            "从 GitHub 获取最新发布版本，可使用镜像加速下载。",
+            "Fetch the latest release from GitHub; downloads can use the mirror.",
+            "GitHub から最新リリースを取得します。ミラーで高速化できます。",
         ),
         steps: Vec::new(),
         active: None,
@@ -197,9 +197,9 @@ fn render(window: &mut Window, state: &UpdateState) {
             ID_ACCELERATE,
             Kind::CheckBox,
             &state.loc(
-                "使用 jscdn.msone.top 加速下载",
-                "Accelerate downloads with jscdn.msone.top",
-                "jscdn.msone.top でダウンロードを高速化",
+                "使用镜像加速下载",
+                "Accelerate downloads with the mirror",
+                "ミラーでダウンロードを高速化",
             ),
             Place::At(Rect {
                 x: SIDE + 22,

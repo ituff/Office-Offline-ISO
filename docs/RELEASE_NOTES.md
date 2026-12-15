@@ -1,13 +1,19 @@
-# 1.0 build
+# 1.1 build
 
-Office Offline ISO **1.0.0** — the first stable release of the Rust rewrite. The previous `beta` pre-release has been renamed to **0.9**; 1.0 is the update released on top of it.
+Office Offline ISO **1.1.0** — supersedes the 1.0 release.
 
-## What's new in 1.0
+## What's new in 1.1
 
-- **In-app update check** — the builder checks GitHub for the latest release at start-up and from the **Check updates** button in the footer (also available in the About window). When a newer version exists, the button shows the new version number.
-- **Accelerated download** — the update window downloads `OfficeIsoBuilder.exe` through the `jscdn.msone.top` GitHub mirror by default (toggleable), falls back to the direct GitHub URL when the mirror fails, and verifies the file against the release's `SHA256SUMS.txt` before installing.
+- **One-click cache cleanup** — the welcome page now has a **Clear cache** button next to the cache size. One click removes the builder-managed cache folders (`cache`, `staging`, `odt`, `logs`) and reports how much space was freed; other files in the chosen cache folder are untouched.
+- **Cleaner update window** — the update dialog no longer displays the mirror domain; the accelerated download option is simply labelled **Accelerate downloads with the mirror**.
+- **Self-update fixes** — the update window now redraws from a state snapshot, avoiding a re-entrant UI panic when starting a download.
+
+## Included from 1.0
+
+- **In-app update check** — the builder checks GitHub for the latest release at start-up and from the **Check updates** button in the footer (also available in the About window).
+- **Accelerated download** — downloads use the built-in GitHub mirror by default (toggleable), fall back to the direct GitHub URL when the mirror fails, and are verified against the release's `SHA256SUMS.txt` before installing.
 - **One-click install and restart** — after a verified download the builder replaces itself through a small helper process and restarts the new version.
-- **Version renumbering** — `1.0.0` is the current version; the former `beta` release is now `0.9` (`v0.9.0`, pre-release).
+- **Version history** — 1.1 (current), 0.9 (formerly `beta`); the 1.0 release has been withdrawn.
 
 ## What is included
 
@@ -26,7 +32,7 @@ The installer binaries are embedded inside the builder; you do not need to downl
 - Activation only uses Microsoft's own `ospp.vbs` (GVLK or MAK, KMS host/port supplied by the user). No built-in KMS address, no crack, no emulator.
 - 11 UI languages (zh-CN, zh-TW, en, ja, ko, de, fr, es, pt, ru, it), selected from the system UI language.
 - Installer binaries are under 1 MB each and need no external runtime (CRT statically linked).
-- Update check, mirrored download and `SHA256SUMS.txt` verification exercised against the GitHub releases of this repository.
+- Update check, mirrored download, `SHA256SUMS.txt` verification and self-replace exercised against the GitHub releases of this repository.
 
 ## Known limitations
 

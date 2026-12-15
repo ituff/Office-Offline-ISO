@@ -23,6 +23,7 @@ const ID_BACK: ControlId = ControlId(11);
 const ID_ABOUT: ControlId = ControlId(12);
 const ID_UPDATE: ControlId = ControlId(13);
 const ID_CANCEL: ControlId = ControlId(14);
+const ID_CLEAR_CACHE: ControlId = ControlId(22);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -83,6 +84,7 @@ pub struct Builder {
     progress_log: Vec<String>,
     done: Option<DoneInfo>,
     latest_version: Option<String>,
+    clear_message: Option<String>,
     cancel: crate::pipeline::Cancel,
 }
 
@@ -178,6 +180,7 @@ pub fn open(language: UiLanguage) {
         progress_log: Vec::new(),
         done: None,
         latest_version: None,
+        clear_message: None,
         cancel: crate::pipeline::Cancel::new(),
     });
     if start_page == Page::Done {
@@ -610,6 +613,20 @@ fn render_footer(window: &mut Window, builder: &Builder) {
     window.set_primary(ID_NEXT, primary);
 }
 
+/// Removes the builder-managed cache subfolders under `root` and returns
+/// the number of bytes freed. Other files in `root` are left alone.
+fn clear_cache_dir(root: &std::path::Path) -> Result<u64, String> {
+    let mut freed = 0u64;
+    for name in ["cache", "staging", "odt", "logs"] {
+        let dir = root.join(name);
+        if dir.is_dir() {
+            freed += tree_bytes(&dir);
+            std::fs::remove_dir_all(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+        }
+    }
+    Ok(freed)
+}
+
 fn render_welcome(window: &mut Window, builder: &Builder) {
     card(window, SIDE, TOP, INNER, 236);
     heading(
@@ -677,7 +694,33 @@ fn render_welcome(window: &mut Window, builder: &Builder) {
             Role::Body,
             SIDE + 200,
             y,
-            660,
+            540,
+            22,
+        );
+    }
+    let clear = builder.loc("清理缓存", "Clear cache", "キャッシュ削除");
+    window
+        .add_fixed(
+            ID_CLEAR_CACHE,
+            Kind::Button,
+            &clear,
+            Place::At(Rect {
+                x: SIDE + INNER - 22 - 120,
+                y: TOP + 131,
+                w: 120,
+                h: 28,
+            }),
+        )
+        .expect("clear cache");
+    if let Some(message) = &builder.clear_message {
+        label(
+            window,
+            131,
+            message,
+            Role::Small,
+            SIDE + 22,
+            TOP + 200,
+            INNER - 44,
             22,
         );
     }
@@ -1777,13 +1820,43 @@ fn on_command(window: &mut Window, id: ControlId, code: u16) {
                 "キャッシュ フォルダーを選択",
             )) {
                 builder.cache_dir = folder.to_string_lossy().to_string();
+                builder.clear_message = None;
                 render(window, builder);
             }
         }
         ControlId(20) if code == 0x0300 => {
             if let Some(text) = window.text_if_present(ControlId(20)) {
                 builder.cache_dir = text;
+                builder.clear_message = None;
             }
+        }
+        ID_CLEAR_CACHE => {
+            if let Some(text) = window.text_if_present(ControlId(20)) {
+                builder.cache_dir = text;
+            }
+            let root = builder.cache_path();
+            let message = match clear_cache_dir(&root) {
+                Ok(0) => builder.loc(
+                    "没有可清理的缓存。",
+                    "No cache to clear.",
+                    "削除するキャッシュはありません。",
+                ),
+                Ok(freed) => {
+                    let size = human_gb(freed);
+                    builder.loc(
+                        &format!("已清理缓存（{size}）。"),
+                        &format!("Cache cleared ({size})."),
+                        &format!("キャッシュを削除しました（{size}）。"),
+                    )
+                }
+                Err(error) => builder.loc(
+                    &format!("清理缓存失败：{error}"),
+                    &format!("Clear cache failed: {error}"),
+                    &format!("キャッシュの削除に失敗しました：{error}"),
+                ),
+            };
+            builder.clear_message = Some(message);
+            render(window, builder);
         }
         ControlId(120) if builder.page == Page::Version && code == 1 => {
             // CBN_SELCHANGE: index 0 means "latest".
@@ -2414,4 +2487,40 @@ fn open_about(_window: &mut Window, builder: &Builder) {
     }));
     about.relayout();
     about.show();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clear_cache_dir;
+
+    #[test]
+    fn clears_known_cache_subfolders_only() {
+        let root =
+            std::env::temp_dir().join(format!("officeiso-cache-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("cache").join("PerpetualVL2024")).unwrap();
+        std::fs::write(
+            root.join("cache").join("PerpetualVL2024").join("data.bin"),
+            vec![0u8; 1024],
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("odt")).unwrap();
+        std::fs::write(root.join("odt").join("setup.exe"), b"x").unwrap();
+        std::fs::create_dir_all(root.join("staging").join("1")).unwrap();
+        std::fs::write(root.join("staging").join("1").join("a"), b"yy").unwrap();
+        std::fs::create_dir_all(root.join("logs")).unwrap();
+        std::fs::write(root.join("logs").join("log.txt"), b"zzz").unwrap();
+        std::fs::create_dir_all(root.join("keep")).unwrap();
+        std::fs::write(root.join("keep").join("important.txt"), b"keep").unwrap();
+
+        let freed = clear_cache_dir(&root).expect("clear");
+        assert_eq!(freed, 1024 + 1 + 2 + 3);
+        assert!(!root.join("cache").exists());
+        assert!(!root.join("odt").exists());
+        assert!(!root.join("staging").exists());
+        assert!(!root.join("logs").exists());
+        assert!(root.join("keep").join("important.txt").is_file());
+        assert_eq!(clear_cache_dir(&root).expect("clear empty"), 0);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

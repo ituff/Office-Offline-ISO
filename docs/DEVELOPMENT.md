@@ -419,3 +419,7 @@ Office Offline ISO/
   - 版本：工作区版本由 `1.0.0-beta.1` 升到 `1.0.0`；原 `beta` 标签/Release 更名为 `v0.9.0`（0.9，预发布），发布说明归档为 `docs/RELEASE_NOTES_0.9.md`；新增 `docs/RELEASE_NOTES.md`（1.0）；`.github/workflows/release.yml` 改为 `v*` 标签触发，按标签自动选择说明文件与预发布/latest。
   - 自动更新：新增 `officeiso-builder/src/update.rs`（GitHub Releases 检查：API 直连→镜像 API→Atom→镜像 Atom，语义版本比较，选最高正式版、无正式版回退预发布；经 `jscdn.msone.top` 前缀加速下载并在失败时回退直连；下载后按 `SHA256SUMS.txt` 校验；`apply_update` 助手替换并重启）与 `update_ui.rs`（独立更新窗口：版本信息、加速开关、进度条、检查/下载安装/发布页/关闭）。主窗口启动后台检查，页脚新增「检查更新」（发现新版本显示版本号），关于窗口新增入口；`main.rs` 增加 `--apply-update <new> <target>` 模式。
   - 验证：`cargo test -p officeiso-builder` 11 项通过（新增 8 项版本/JSON/Atom/校验和测试），`clippy -D warnings` 通过；`update-probe` 实测检查到 Release 并经镜像下载 2,803,200 字节、SHA-256 校验通过；更新窗口与主窗口页脚 100% 截图复核无重叠截断。
+- 2026-12-15（第二十次更新）：1.1。
+  - 界面：更新窗口副标题与加速复选框不再显示镜像域名，改为「镜像」；欢迎页「缓存占用」行新增「清理缓存」按钮，一键删除缓存根目录下 `cache`/`staging`/`odt`/`logs` 四个子目录并显示释放空间，根目录其他文件不动；新增 `clear_cache_dir` 单元测试（含不误删其他目录）。
+  - 修复：更新窗口在命令处理里持有 `RefCell` 借用时调用重绘，按钮通知重入导致 panic；改为克隆状态快照后重绘（`redraw`）。实测 0.8.0→0.9.0 全流程：检查→镜像下载→校验→安装重启成功。
+  - 版本：工作区版本 1.1.0；1.0 Release 与标签 `v1.0.0` 已从 GitHub 删除，改为发布 `v1.1.0`。
